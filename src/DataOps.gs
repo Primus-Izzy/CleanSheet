@@ -59,6 +59,8 @@ var DATAOPS_INTERNAL_SHEETS = [];
 function dataOpsIsInternalSheet_(name) {
   var sheetName = String(name || '');
   if (sheetName.indexOf('__') === 0) return true;
+  // Hidden copies the Clean tab saves before it changes a sheet (see Backups.gs).
+  if (sheetName.indexOf(BACKUP_SHEET_PREFIX) === 0) return true;
   for (var i = 0; i < DATAOPS_INTERNAL_SHEETS.length; i++) {
     if (DATAOPS_INTERNAL_SHEETS[i] === sheetName) return true;
   }
@@ -84,6 +86,7 @@ function dataOpsTargets_(scope) {
 
   if (mode === 'selection') {
     var activeSheet = SpreadsheetApp.getActiveSheet();
+    dataOpsRefuseInternal_(activeSheet);
     var selected = activeSheet.getActiveRange();
     if (!selected) {
       throw new Error('Select the cells you want to work on first.');
@@ -100,6 +103,7 @@ function dataOpsTargets_(scope) {
     if (!scope || !scope.a1) {
       throw new Error('An A1 range is required for this scope.');
     }
+    dataOpsRefuseInternal_(namedSheet);
     targets.push(dataOpsDescribeTarget_(namedSheet, namedSheet.getRange(scope.a1)));
 
   } else if (mode === 'allSheets') {
@@ -122,6 +126,7 @@ function dataOpsTargets_(scope) {
     if (!sheet) {
       throw new Error('Sheet not found: ' + scope.sheetName);
     }
+    dataOpsRefuseInternal_(sheet);
     if (sheet.getLastRow() === 0 || sheet.getLastColumn() === 0) {
       throw new Error('Sheet "' + sheet.getName() + '" is empty.');
     }
@@ -129,6 +134,12 @@ function dataOpsTargets_(scope) {
   }
 
   return targets;
+}
+
+function dataOpsRefuseInternal_(sheet) {
+  if (dataOpsIsInternalSheet_(sheet.getName())) {
+    throw new Error('"' + sheet.getName() + '" is a sheet CleanSheet keeps for undo. Switch to one of your own sheets.');
+  }
 }
 
 function dataOpsDescribeTarget_(sheet, range) {
@@ -215,10 +226,14 @@ function dataOpsUndoSheet_(createIfMissing) {
   var sheet = spreadsheet.getSheetByName(DATAOPS_UNDO_SHEET);
 
   if (!sheet && createIfMissing) {
+    // insertSheet makes the new sheet the active one; the user stays on the sheet they were
+    // working on, because every tool that follows acts on the active sheet.
+    var previous = spreadsheet.getActiveSheet();
     sheet = spreadsheet.insertSheet(DATAOPS_UNDO_SHEET);
     sheet.getRange(1, 1, 1, DATAOPS_UNDO_HEADERS.length).setValues([DATAOPS_UNDO_HEADERS]);
     sheet.setFrozenRows(1);
     sheet.hideSheet();
+    if (spreadsheet.getActiveSheet().getSheetId() !== previous.getSheetId()) previous.activate();
   }
 
   return sheet || null;
@@ -423,6 +438,46 @@ function dataOpsPruneSnapshots_(sheet) {
 }
 
 /**
+ * Writes recorded cell values back. A recorded formula ({ f: '=...' }) goes back as a formula;
+ * text that Sheets would turn into a number, date or formula (a ZIP code "02134", the text
+ * "=1+1") goes back as text, so undo restores exactly what was there. A cell recorded as { s: 1 }
+ * was filled by an array formula and is not written, whatever it holds now: writing into it
+ * would break the formula. Runs of cells that are written go back in one call each.
+ */
+function dataOpsWriteRestore_(sheet, row, column, payload) {
+  var numRows = payload.length;
+  var numColumns = payload[0].length;
+  var formats = sheet.getRange(row, column, numRows, numColumns).getNumberFormats();
+  var isSkipped = function (cell) { return !!(cell && typeof cell === 'object' && cell.s); };
+  var input = function (cell, r, c) {
+    if (cell && typeof cell === 'object' && typeof cell.f === 'string') return cell.f;
+    return toCellInput_(cell, formats[r][c] === '@');
+  };
+
+  var anySkipped = payload.some(function (line) { return line.some(isSkipped); });
+  if (!anySkipped) {
+    sheet.getRange(row, column, numRows, numColumns).setValues(payload.map(function (line, r) {
+      return line.map(function (cell, c) { return input(cell, r, c); });
+    }));
+    return;
+  }
+
+  for (var r = 0; r < numRows; r++) {
+    var start = -1;
+    for (var c = 0; c <= numColumns; c++) {
+      var write = c < numColumns && !isSkipped(payload[r][c]);
+      if (write && start === -1) start = c;
+      if (!write && start !== -1) {
+        var segment = [];
+        for (var k = start; k < c; k++) segment.push(input(payload[r][k], r, k));
+        sheet.getRange(row + r, column + start, 1, segment.length).setValues([segment]);
+        start = -1;
+      }
+    }
+  }
+}
+
+/**
  * Makes sure a sheet is at least this big before values are written back into
  * it — undoing a row deletion needs the rows to exist again.
  */
@@ -607,7 +662,7 @@ function undoSnapshot(snapshotId) {
         dataOpsEnsureSize_(target, block.row + numRows - 1, block.column + numColumns - 1);
       }
 
-      target.getRange(block.row, block.column, numRows, numColumns).setValues(payload);
+      dataOpsWriteRestore_(target, block.row, block.column, payload);
       restoredCells += numRows * numColumns;
       if (touchedSheets.indexOf(block.sheetName) === -1) touchedSheets.push(block.sheetName);
     }
@@ -706,6 +761,11 @@ function dataOpsGetUiSafe_() {
 function dataOpsConfirmDestructive_(title, whatWillHappen, targets) {
   var populated = [];
 
+  // "Ask before changing data" in Settings. Switching it off is the user's own decision.
+  if (!getSettings().confirmActions) {
+    return { proceed: true, message: '' };
+  }
+
   for (var i = 0; i < (targets || []).length; i++) {
     var rows = Number(targets[i].rows || 0);
     if (rows > 0) {
@@ -753,10 +813,32 @@ function dataOpsReadTargets_(targets) {
       // Read alongside the values so callers can leave formula cells alone.
       // getValues returns a formula's RESULT, so writing that result back
       // would silently replace the formula with a frozen number.
-      formulas: targets[i].range.getFormulas()
+      formulas: targets[i].range.getFormulas(),
+      formats: targets[i].range.getNumberFormats()
     });
   }
   return reads;
+}
+
+/**
+ * The cells an array formula (ARRAYFORMULA, FILTER, QUERY, SPLIT, IMPORTRANGE...) may fill, as a
+ * set of "row:column" keys relative to the range. Writing into one of them replaces the spilled
+ * result with a fixed value and breaks the formula (#REF!), so they are left alone.
+ */
+function dataOpsSpillCells_(formulas) {
+  var cells = {};
+  for (var r = 0; r < formulas.length; r++) {
+    for (var c = 0; c < formulas[r].length; c++) {
+      if (!formulas[r][c] || !SPILL_FORMULA_RE.test(formulas[r][c])) continue;
+      for (var below = r + 1; below < formulas.length; below++) {
+        if (!formulas[below][c]) cells[below + ':' + c] = true;
+      }
+      for (var right = c + 1; right < formulas[r].length; right++) {
+        if (!formulas[r][right]) cells[r + ':' + right] = true;
+      }
+    }
+  }
+  return cells;
 }
 
 /**

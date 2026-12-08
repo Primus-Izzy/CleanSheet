@@ -21,6 +21,8 @@ var CLEANOPS_PREVIEW_LIMIT = 40;
 var CLEANOPS_YEAR_PIVOT = 69;
 // Shown in the preview when a cell was skipped because it holds a formula.
 var CLEANOPS_FORMULA_NOTE = 'Left alone: the cell holds a formula';
+// Shown when a cell was skipped because an array formula (FILTER, QUERY, SPLIT...) fills it.
+var CLEANOPS_ARRAY_NOTE = 'Left alone: the cell is filled by an array formula';
 
 var CLEANOPS_MONTH_NAMES = [
   ['january', 'jan'], ['february', 'feb'], ['march', 'mar'], ['april', 'apr'],
@@ -86,15 +88,20 @@ function cleanOpsExpandYear_(year) {
   return year < CLEANOPS_YEAR_PIVOT ? 2000 + year : 1900 + year;
 }
 
+/**
+ * A calendar day as midnight in the spreadsheet's own time zone, or null when the day does not
+ * exist. Building it with new Date(y, m, d) would use the script's time zone (the manifest pins
+ * UTC), which puts the date on the wrong day for spreadsheets 12 or more hours ahead of UTC.
+ */
 function cleanOpsBuildDate_(year, month, day) {
   if (!year || !month || !day) return null;
   if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-  var date = new Date(year, month - 1, day, 12, 0, 0);
-  // Midday avoids a daylight-saving shift moving the date across midnight.
-  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+  var check = new Date(Date.UTC(year, month - 1, day));
+  if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) {
     return null;
   }
-  return date;
+  var text = ('0000' + year).slice(-4) + '-' + ('0' + month).slice(-2) + '-' + ('0' + day).slice(-2);
+  return Utilities.parseDate(text, cleanOpsTimeZone_(), 'yyyy-MM-dd');
 }
 
 /**
@@ -197,56 +204,69 @@ function cleanOpsGroupCharacter_(id) {
 
 /**
  * Parses a cell into a number using the separators the USER chose.
- * Returns { number } or { skipped: true }.
+ *
+ * Only text that is clearly a number is read: digits, the chosen decimal separator, the chosen
+ * digit grouping in groups of three, a sign, a currency symbol, parentheses for a negative and a
+ * trailing percent sign. "555-123-4567", "2024-06-15" and "12-34" are not numbers and are left
+ * alone, and so are codes with leading zeros ("02134", "007"), which would lose their zeros.
+ *
+ * Returns { number, percent, symbol, decimals } or { skipped: true } (with a note when it
+ * matters).
  */
 function cleanOpsParseNumber_(value, decimalSeparator, groupSeparator) {
   if (typeof value === 'number') {
-    return isNaN(value) ? { skipped: true } : { number: value };
+    return isNaN(value) ? { skipped: true } : { number: value, decimals: 0, fromNumber: true };
   }
   if (value === '' || value === null || value === undefined || dataOpsIsDate_(value)) {
     return { skipped: true };
   }
 
-  var text = String(value).trim();
-  if (!text) return { skipped: true };
+  var text = String(value).replace(/[\u00a0\u202f\u2009]/g, ' ').trim();
+  if (!text || text.length > 40) return { skipped: true };
 
   var negative = false;
   var percent = false;
+  var symbol = '';
 
   if (/^\(.*\)$/.test(text)) {
     negative = true;
     text = text.substring(1, text.length - 1).trim();
   }
+  var currency = /[$\u20ac\u00a3\u00a5\u20b9\u20a6]/.exec(text);
+  if (currency) {
+    symbol = currency[0];
+    text = text.replace(/[$\u20ac\u00a3\u00a5\u20b9\u20a6]/g, '').trim();
+  }
   if (/%$/.test(text)) {
     percent = true;
     text = text.substring(0, text.length - 1).trim();
   }
-
-  // Strip anything that is not a digit, separator or sign: currency symbols and
-  // codes vary by country and are never part of the number itself.
-  var decimal = decimalSeparator === ',' ? ',' : '.';
-  var group = cleanOpsGroupCharacter_(groupSeparator);
-  var kept = '';
-  for (var i = 0; i < text.length; i++) {
-    var character = text.charAt(i);
-    if (character >= '0' && character <= '9') { kept += character; continue; }
-    if (character === decimal) { kept += '.'; continue; }
-    if (group && character === group) { continue; }
-    if ((character === '-' || character === '+') && kept.length === 0) { kept += character; continue; }
-    if (character === " " || character === "\u00a0" || character === "\u202f") { continue; }
-    // A stray character that is neither digit nor separator: not a number.
-    if (/[A-Za-z]/.test(character)) return { skipped: true };
+  if (/^[+-]/.test(text)) {
+    if (text.charAt(0) === '-') negative = !negative;
+    text = text.substring(1).trim();
   }
 
-  if (kept === '' || kept === '-' || kept === '+') return { skipped: true };
-  if (!/^[-+]?\d*\.?\d*$/.test(kept)) return { skipped: true };
+  var decimal = decimalSeparator === ',' ? ',' : '.';
+  var group = cleanOpsGroupCharacter_(groupSeparator);
+  var escapeCharacter = function (character) { return character.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+  var integerPart = group ? '\\d{1,3}(?:' + escapeCharacter(group) + '\\d{3})+|\\d+' : '\\d+';
+  var pattern = new RegExp('^(' + integerPart + ')?(?:' + escapeCharacter(decimal) + '(\\d+))?$');
+  var match = pattern.exec(text);
+  if (!text || !match || (!match[1] && !match[2])) return { skipped: true };
 
-  var parsed = parseFloat(kept);
+  var whole = (match[1] || '0').split(group || '\u0000').join('');
+  var fraction = match[2] || '';
+  if (whole.length > 1 && whole.charAt(0) === '0') {
+    return { skipped: true, note: 'Left alone: looks like a code with leading zeros' };
+  }
+  if (whole.length + fraction.length > 15) return { skipped: true };
+
+  var parsed = Number(whole + (fraction ? '.' + fraction : ''));
   if (isNaN(parsed)) return { skipped: true };
   if (negative) parsed = -Math.abs(parsed);
-  if (percent) parsed = parsed / 100;
+  if (percent) parsed = Number((parsed / 100).toPrecision(15));
 
-  return { number: parsed };
+  return { number: parsed, percent: percent, symbol: symbol, decimals: fraction.length };
 }
 
 function cleanOpsFormatNumber_(number, decimals, decimalSeparator, groupSeparator) {
@@ -277,24 +297,13 @@ function cleanOpsFormatNumber_(number, decimals, decimalSeparator, groupSeparato
 
 /* ------------------------------------------------------------------- case */
 
+/**
+ * Changes the case of a text. The same rules as the Convert case rule on the Clean tab, so a
+ * name is written the same way whichever way it was cleaned ("mary-jane o'neil" becomes
+ * "Mary-Jane O'Neil").
+ */
 function cleanOpsChangeCase_(text, target) {
-  if (target === 'upper') return text.toUpperCase();
-  if (target === 'lower') return text.toLowerCase();
-  if (target === 'title') {
-    // Word starts: string start, whitespace, hyphen, dash, slash, or an opening
-    // bracket. Apostrophes are deliberately not word starts, so OConnor-style
-    // names keep their shape.
-    return text.toLowerCase().replace(/(^|[\s\-–—\/([{])(\S)/g, function (whole, lead, letter) {
-      return lead + letter.toUpperCase();
-    });
-  }
-  if (target === 'sentence') {
-    var lowered = text.toLowerCase();
-    return lowered.replace(/(^\s*|[.!?]\s+)(\S)/g, function (whole, lead, letter) {
-      return lead + letter.toUpperCase();
-    });
-  }
-  return text;
+  return convertCaseText_(String(text), target);
 }
 
 /* --------------------------------------------------- the transform harness */
@@ -303,52 +312,59 @@ function cleanOpsChangeCase_(text, target) {
  * Runs a cell transform over a scope and reports what would change.
  *
  * transform(value, context) returns:
- *   { value: newValue }          the cell changes
- *   { skip: true }               the cell is left alone
- *   { note: 'text', skip: true } left alone, and counted under that note
+ *   { value: newValue }                 the cell changes
+ *   { value: newValue, format: 'x' }    ... and gets this number format
+ *   { skip: true }                      the cell is left alone
+ *   { note: 'text', skip: true }        left alone, and counted under that note
  *
- * Nothing is written here. Callers hand the result to cleanOpsCommit_.
+ * Nothing is written here. Callers hand the result to cleanOpsCommit_, which writes only the
+ * cells that changed, so everything else in the range keeps its exact content and formatting.
+ *
+ * Two kinds of cell are never offered to the transform:
+ *   - formula cells (getValues gives a formula's RESULT, so writing it back would freeze it);
+ *   - cells an array formula fills (writing into them replaces the spilled result and breaks the
+ *     formula with #REF!).
+ * Both are recorded in the undo information in a form that restores them exactly (or not at all).
  */
 function cleanOpsPlan_(scope, transform) {
   var targets = dataOpsTargets_(scope);
   var reads = dataOpsReadTargets_(targets);
-  var plan = { blocks: [], changes: [], changedCells: 0, scannedCells: 0, notes: {}, targets: [] };
+  var plan = { blocks: [], changes: [], changedCells: 0, formattedCells: 0, scannedCells: 0, notes: {}, targets: [] };
 
   for (var t = 0; t < reads.length; t++) {
     var target = reads[t].target;
     var values = reads[t].values;
     var formulas = reads[t].formulas || [];
+    var formats = reads[t].formats || [];
+    var spill = dataOpsSpillCells_(formulas);
     var startRow = target.range.getRow();
     var startColumn = target.range.getColumn();
     var before = [];
-    var after = [];
-    var blockChanged = false;
+    var changed = [];
 
     for (var r = 0; r < values.length; r++) {
       var beforeRow = [];
-      var afterRow = [];
       for (var c = 0; c < values[r].length; c++) {
         var original = values[r][c];
         plan.scannedCells++;
 
-        // A formula cell is left exactly as it is. getValues gave us the
-        // formula's current result, and a block is written back with one
-        // setValues call, so putting that result in either row would turn a
-        // live formula into a frozen value — including for cells this
-        // transform never wanted to touch. Carrying the formula text through
-        // both rows keeps the formula on commit and on undo alike.
         var formula = formulas[r] ? formulas[r][c] : '';
         if (formula) {
-          beforeRow.push(formula);
-          afterRow.push(formula);
+          beforeRow.push({ f: formula });
           plan.notes[CLEANOPS_FORMULA_NOTE] = (plan.notes[CLEANOPS_FORMULA_NOTE] || 0) + 1;
+          continue;
+        }
+        if (spill[r + ':' + c]) {
+          beforeRow.push({ s: 1 });
+          plan.notes[CLEANOPS_ARRAY_NOTE] = (plan.notes[CLEANOPS_ARRAY_NOTE] || 0) + 1;
           continue;
         }
 
         var outcome = transform(original, {
           sheetName: target.sheetName,
           row: startRow + r,
-          column: startColumn + c
+          column: startColumn + c,
+          format: formats[r] ? formats[r][c] : ''
         });
 
         beforeRow.push(original);
@@ -357,14 +373,18 @@ function cleanOpsPlan_(scope, transform) {
           plan.notes[outcome.note] = (plan.notes[outcome.note] || 0) + 1;
         }
 
-        if (!outcome || outcome.skip || outcome.value === undefined || outcome.value === original) {
-          afterRow.push(original);
-          continue;
-        }
+        if (!outcome || outcome.skip || outcome.value === undefined || outcome.value === original) continue;
 
-        afterRow.push(outcome.value);
-        blockChanged = true;
+        var format = outcome.format && outcome.format !== (formats[r] ? formats[r][c] : '') ? outcome.format : '';
+        changed.push({
+          row: startRow + r,
+          col: startColumn + c,
+          value: outcome.value,
+          format: format,
+          plainText: !format && formats[r] && formats[r][c] === '@'
+        });
         plan.changedCells++;
+        if (format) plan.formattedCells++;
         if (plan.changes.length < CLEANOPS_PREVIEW_LIMIT) {
           plan.changes.push({
             sheetName: target.sheetName,
@@ -375,7 +395,6 @@ function cleanOpsPlan_(scope, transform) {
         }
       }
       before.push(beforeRow);
-      after.push(afterRow);
     }
 
     plan.targets.push({
@@ -385,14 +404,14 @@ function cleanOpsPlan_(scope, transform) {
       columns: target.columns
     });
 
-    if (blockChanged) {
+    if (changed.length) {
       plan.blocks.push({
         sheet: target.sheet,
         sheetName: target.sheetName,
         row: startRow,
         column: startColumn,
         before: before,
-        after: after
+        changed: changed
       });
     }
   }
@@ -441,13 +460,20 @@ function cleanOpsPreviewResult_(plan, label) {
 }
 
 /**
- * Confirms, snapshots, then writes a plan — one setValues call per block.
+ * Confirms, stores an undo point, then writes only the cells that changed (number formats first,
+ * so a text-formatted cell can receive a number or a date). Text is written as text, so a ZIP code
+ * stays "02134" and nothing becomes a formula.
+ *
+ * Follows two settings: "Ask before changing data" (the confirmation) and "Save a backup copy
+ * before changing data" (the undo point; when it is on and the point cannot be stored, nothing
+ * is changed).
  */
 function cleanOpsCommit_(plan, label) {
   if (plan.changedCells === 0) {
     return { success: true, changedCells: 0, message: 'Nothing matched, so nothing was changed.' };
   }
 
+  var settings = getSettings();
   var confirmTargets = [];
   var snapshotBlocks = [];
   var i;
@@ -472,25 +498,56 @@ function cleanOpsCommit_(plan, label) {
     return { success: false, cancelled: true, error: confirmation.message };
   }
 
-  var snapshot = dataOpsSaveSnapshot_(label, snapshotBlocks);
-
-  for (i = 0; i < plan.blocks.length; i++) {
-    var block = plan.blocks[i];
-    block.sheet
-      .getRange(block.row, block.column, block.after.length, block.after[0].length)
-      .setValues(block.after);
+  var lock = LockService.getDocumentLock();
+  if (!lock.tryLock(10000)) {
+    return { success: false, error: 'Another CleanSheet change is running in this spreadsheet. Try again in a moment.' };
   }
+  try {
+    var snapshot = { saved: false, reason: 'Backups are turned off in Settings.' };
+    if (settings.autoBackup) {
+      snapshot = dataOpsSaveSnapshot_(label, snapshotBlocks);
+      if (!snapshot.saved) {
+        return {
+          success: false,
+          error: 'Nothing was changed. ' + snapshot.reason +
+            ' Turn off "Save a backup copy before changing data" in Settings to go ahead without an undo point.'
+        };
+      }
+    }
 
-  return {
-    success: true,
-    changedCells: plan.changedCells,
-    scannedCells: plan.scannedCells,
-    sheets: confirmTargets.length,
-    undoId: snapshot.saved ? snapshot.id : '',
-    undoAvailable: snapshot.saved === true,
-    undoUnavailableReason: snapshot.saved ? '' : snapshot.reason,
-    message: 'Changed ' + plan.changedCells + ' cell(s) across ' + confirmTargets.length + ' sheet(s).'
-  };
+    for (i = 0; i < plan.blocks.length; i++) {
+      var block = plan.blocks[i];
+      var withFormat = block.changed.filter(function (cell) { return cell.format; });
+      writeCells_(block.sheet, withFormat, function (range, grid) {
+        range.setNumberFormats(grid.map(function (line) { return line.map(function (cell) { return cell.format; }); }));
+      });
+      writeCells_(block.sheet, block.changed, function (range, grid) {
+        range.setValues(grid.map(function (line) {
+          return line.map(function (cell) { return toCellInput_(cell.value, cell.plainText); });
+        }));
+      });
+    }
+    SpreadsheetApp.flush();
+
+    var message = 'Changed ' + plan.changedCells + ' cell(s) across ' + confirmTargets.length + ' sheet(s).';
+    if (plan.formattedCells) {
+      message += ' A number format was set on ' + plan.formattedCells + ' of them; undo restores values, not number formats.';
+    }
+    logOperation_(label, message, confirmTargets.map(function (target) { return target.name; }).join(', '), settings);
+
+    return {
+      success: true,
+      changedCells: plan.changedCells,
+      scannedCells: plan.scannedCells,
+      sheets: confirmTargets.length,
+      undoId: snapshot.saved ? snapshot.id : '',
+      undoAvailable: snapshot.saved === true,
+      undoUnavailableReason: snapshot.saved ? '' : snapshot.reason,
+      message: message
+    };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /* ------------------------------------------------------- case conversion */
@@ -582,7 +639,8 @@ function cleanOpsDatePlan_(config) {
 
     if (writeRealDates) {
       if (dataOpsIsDate_(value)) return { skip: true };
-      return { value: parsed.date };
+      // Real dates need a display format, or Sheets shows the serial number.
+      return { value: parsed.date, format: pattern };
     }
 
     var formatted = cleanOpsFormatDate_(parsed.date, pattern, timeZone);
@@ -600,38 +658,7 @@ function previewStandardizeDates(config) {
 
 function applyStandardizeDates(config) {
   try {
-    var plan = cleanOpsDatePlan_(config);
-    var result = cleanOpsCommit_(plan, 'Date standardisation');
-
-    // Real Date values need a display format, or Sheets shows the serial number.
-    // One call per affected column, never one per cell.
-    if (result.success && !result.cancelled && !(config && config.outputAsText) && plan.changedCells > 0) {
-      var pattern = (config && config.outputFormat) || 'yyyy-MM-dd';
-      var formatted = 0;
-      for (var b = 0; b < plan.blocks.length; b++) {
-        var block = plan.blocks[b];
-        var columnCount = block.after[0].length;
-        for (var c = 0; c < columnCount; c++) {
-          var columnHasDate = false;
-          for (var r = 0; r < block.after.length; r++) {
-            if (dataOpsIsDate_(block.after[r][c]) && !(dataOpsIsDate_(block.before[r][c]))) {
-              columnHasDate = true;
-              break;
-            }
-          }
-          if (!columnHasDate) continue;
-          block.sheet
-            .getRange(block.row, block.column + c, block.after.length, 1)
-            .setNumberFormat(pattern);
-          formatted++;
-        }
-      }
-      result.columnsFormatted = formatted;
-      result.message += ' Display format "' + pattern + '" was applied to ' + formatted +
-        ' column(s); undo restores values, not number formats.';
-    }
-
-    return result;
+    return cleanOpsCommit_(cleanOpsDatePlan_(config), 'Date standardisation');
   } catch (error) {
     return { success: false, error: error.message || error.toString() };
   }
@@ -645,20 +672,26 @@ function cleanOpsNumberPlan_(config) {
   var writeRealNumbers = !(config && config.outputAsText);
   var decimals = config && config.decimalPlaces !== undefined && config.decimalPlaces !== ''
     ? Number(config.decimalPlaces) : 2;
+  if (isNaN(decimals) || decimals < 0) decimals = 0;
+  if (decimals > 10) decimals = 10;
   var decimalOut = (config && config.outputDecimal) || '.';
   var groupOut = config && config.outputGroup !== undefined ? config.outputGroup : 'none';
   var headerRows = config && config.skipHeaderRow ? 1 : 0;
+  var zeros = decimals > 0 ? '.' + new Array(decimals + 1).join('0') : '';
 
   return cleanOpsPlan_(config.scope, function (value, context) {
     if (headerRows && context.row === 1) return { skip: true };
     var parsed = cleanOpsParseNumber_(value, decimalIn, groupIn);
-    if (parsed.skipped || parsed.number === undefined) return { skip: true };
+    if (parsed.skipped || parsed.number === undefined) return parsed.note ? { skip: true, note: parsed.note } : { skip: true };
 
     if (writeRealNumbers) {
-      var rounded = decimals >= 0
-        ? Number(parsed.number.toFixed(decimals))
-        : parsed.number;
-      return rounded === value ? { skip: true } : { value: rounded };
+      // A percentage keeps its two extra decimals: 12.5% is 0.125, not 0.13.
+      var places = decimals + (parsed.percent ? 2 : 0);
+      var rounded = Number(parsed.number.toFixed(places));
+      if (rounded === value) return { skip: true };
+      // Text turned into a number gets a number format that shows it the way the text did.
+      if (parsed.fromNumber) return { value: rounded };
+      return { value: rounded, format: parsed.percent ? '0' + zeros + '%' : '0' + zeros };
     }
 
     var text = cleanOpsFormatNumber_(parsed.number, decimals, decimalOut, groupOut);
@@ -694,6 +727,9 @@ function cleanOpsFindRegex_(config) {
     throw new Error('Enter the text or pattern to find.');
   }
 
+  if (config.useRegex && find.length > 200) {
+    throw new Error('A regular expression can be at most 200 characters long.');
+  }
   var source = config.useRegex ? find : cleanOpsEscapeRegex_(find);
   if (config.wholeWord) source = '\\b(?:' + source + ')\\b';
 
@@ -784,6 +820,9 @@ function cleanOpsSplitParts_(value, config) {
 
   var delimiter = config && config.delimiter !== undefined && config.delimiter !== ''
     ? String(config.delimiter) : ',';
+  // Splitting on a space means "into words": leading, trailing and repeated spaces make no
+  // empty pieces.
+  if (delimiter === ' ') return text.trim() === '' ? [''] : text.trim().split(/\s+/);
   return text.split(delimiter);
 }
 
@@ -793,9 +832,15 @@ function cleanOpsSplitPlan_(config) {
     ? spreadsheet.getSheetByName(config.sheetName)
     : SpreadsheetApp.getActiveSheet();
   if (!sheet) throw new Error('Sheet not found: ' + (config ? config.sheetName : ''));
+  if (dataOpsIsInternalSheet_(sheet.getName())) {
+    throw new Error('"' + sheet.getName() + '" is a CleanSheet backup. Choose one of your own sheets.');
+  }
 
   var column = Number(config && config.column) || 0;
-  if (column < 1) throw new Error('Choose the column to split.');
+  if (column < 1 || Math.floor(column) !== column) throw new Error('Choose the column to split.');
+  if (column > sheet.getLastColumn()) {
+    throw new Error('Column ' + column + ' is past the last column of "' + sheet.getName() + '" (' + sheet.getLastColumn() + ').');
+  }
 
   var lastRow = sheet.getLastRow();
   if (lastRow < 1) throw new Error('Sheet "' + sheet.getName() + '" is empty.');
@@ -804,19 +849,28 @@ function cleanOpsSplitPlan_(config) {
   var firstDataRow = hasHeaders ? 2 : 1;
   if (lastRow < firstDataRow) throw new Error('There are no data rows below the header.');
 
-  var values = sheet.getRange(firstDataRow, column, lastRow - firstDataRow + 1, 1).getValues();
+  var sourceRange = sheet.getRange(firstDataRow, column, lastRow - firstDataRow + 1, 1);
+  var values = sourceRange.getValues();
+  var formulas = sourceRange.getFormulas();
   var maxParts = Number(config && config.maxParts) || 10;
+  if (maxParts < 1 || maxParts > 50) throw new Error('"Most columns to create" must be from 1 to 50.');
   var rows = [];
   var widest = 0;
   var nonEmpty = 0;
+  var truncatedRows = 0;
+  var hasFormulas = false;
 
   for (var i = 0; i < values.length; i++) {
-    var parts = cleanOpsSplitParts_(values[i][0], config);
+    if (formulas[i][0]) hasFormulas = true;
+    var parts = cleanOpsSplitParts_(dataOpsIsDate_(values[i][0]) ? cleanOpsDisplay_(values[i][0]) : values[i][0], config);
     if (config && config.trimParts !== false) {
       for (var p = 0; p < parts.length; p++) parts[p] = String(parts[p]).trim();
     }
-    if (parts.length > maxParts) parts = parts.slice(0, maxParts);
-    if (String(values[i][0] || '').length > 0) nonEmpty++;
+    if (parts.length > maxParts) {
+      truncatedRows++;
+      parts = parts.slice(0, maxParts);
+    }
+    if (String(values[i][0] === null || values[i][0] === undefined ? '' : values[i][0]).length > 0) nonEmpty++;
     if (parts.length > widest) widest = parts.length;
     rows.push(parts);
   }
@@ -824,7 +878,7 @@ function cleanOpsSplitPlan_(config) {
   widest = Math.max(1, widest);
 
   var headerName = hasHeaders
-    ? String(sheet.getRange(1, column).getValue() || 'Column')
+    ? String(sheet.getRange(1, column).getDisplayValue() || 'Column')
     : 'Column ' + dataOpsColumnLetter_(column);
   var headers = [];
   for (var h = 0; h < widest; h++) {
@@ -850,7 +904,9 @@ function cleanOpsSplitPlan_(config) {
     partCount: widest,
     rowCount: grid.length,
     valuesRead: values,
-    nonEmpty: nonEmpty
+    nonEmpty: nonEmpty,
+    truncatedRows: truncatedRows,
+    hasFormulas: hasFormulas
   };
 }
 
@@ -864,6 +920,13 @@ function previewSplitColumn(config) {
         parts: plan.grid[i]
       });
     }
+    var warnings = [];
+    if (plan.truncatedRows) {
+      warnings.push(plan.truncatedRows + ' row(s) have more parts than "Most columns to create"; the extra text is not written to the new columns.');
+    }
+    if (config && config.clearOriginal && plan.hasFormulas) {
+      warnings.push('The column holds formulas, so it cannot be cleared afterwards.');
+    }
     return {
       success: true,
       operation: 'Split column',
@@ -875,6 +938,7 @@ function previewSplitColumn(config) {
       nonEmptyRows: plan.nonEmpty,
       shown: sample.length,
       truncated: plan.rowCount > sample.length,
+      warnings: warnings,
       sample: sample
     };
   } catch (error) {
@@ -885,63 +949,94 @@ function previewSplitColumn(config) {
 function applySplitColumn(config) {
   try {
     var plan = cleanOpsSplitPlan_(config);
+    var clear = !!(config && config.clearOriginal);
+
+    // Clearing would throw away what could not be rebuilt: a formula cannot be restored by undo,
+    // and text beyond the new columns would be lost.
+    if (clear && plan.hasFormulas) {
+      throw new Error('Column ' + dataOpsColumnLetter_(plan.column) + ' holds formulas, and clearing it would delete them. Untick "Clear the original column" and run again.');
+    }
+    if (clear && plan.truncatedRows) {
+      throw new Error(plan.truncatedRows + ' row(s) have more parts than "Most columns to create", so clearing the original would lose text. Raise the limit or untick "Clear the original column".');
+    }
 
     var confirmation = dataOpsConfirmDestructive_(
       'Split column',
       'This inserts ' + plan.partCount + ' new column(s) after column ' +
         dataOpsColumnLetter_(plan.column) +
-        (config && config.clearOriginal ? ' and clears the original column' : '') + ' in:',
+        (clear ? ' and clears the original column' : '') + ' in:',
       [{ name: plan.sheetName, rows: plan.rowCount }]
     );
     if (!confirmation.proceed) {
       return { success: false, cancelled: true, error: confirmation.message };
     }
 
-    var snapshotBlocks = [{
-      kind: 'insertedColumns',
-      sheetName: plan.sheetName,
-      at: plan.column + 1,
-      count: plan.partCount
-    }];
+    var lock = LockService.getDocumentLock();
+    if (!lock.tryLock(10000)) {
+      return { success: false, error: 'Another CleanSheet change is running in this spreadsheet. Try again in a moment.' };
+    }
+    try {
+      var settings = getSettings();
+      var snapshot = { saved: false, reason: 'Backups are turned off in Settings.' };
+      if (settings.autoBackup) {
+        var snapshotBlocks = [{
+          kind: 'insertedColumns',
+          sheetName: plan.sheetName,
+          at: plan.column + 1,
+          count: plan.partCount
+        }];
+        if (clear) {
+          snapshotBlocks.push({
+            kind: 'values',
+            sheetName: plan.sheetName,
+            row: plan.firstDataRow,
+            column: plan.column,
+            values: plan.valuesRead
+          });
+        }
+        snapshot = dataOpsSaveSnapshot_('Split column', snapshotBlocks);
+        if (!snapshot.saved) {
+          return {
+            success: false,
+            error: 'Nothing was changed. ' + snapshot.reason +
+              ' Turn off "Save a backup copy before changing data" in Settings to go ahead without an undo point.'
+          };
+        }
+      }
 
-    if (config && config.clearOriginal) {
-      snapshotBlocks.push({
-        kind: 'values',
+      plan.sheet.insertColumnsAfter(plan.column, plan.partCount);
+
+      // The pieces are text: "007" stays "007" and "=1+1" is not run as a formula.
+      var asInput = function (value) { return toCellInput_(value, false); };
+      if (plan.hasHeaders) {
+        plan.sheet.getRange(1, plan.column + 1, 1, plan.partCount).setValues([plan.headers.map(asInput)]);
+      }
+      plan.sheet
+        .getRange(plan.firstDataRow, plan.column + 1, plan.grid.length, plan.partCount)
+        .setValues(plan.grid.map(function (row) { return row.map(asInput); }));
+
+      if (clear) {
+        plan.sheet.getRange(plan.firstDataRow, plan.column, plan.valuesRead.length, 1).clearContent();
+      }
+      SpreadsheetApp.flush();
+
+      var message = 'Split ' + plan.grid.length + ' row(s) of column ' +
+        dataOpsColumnLetter_(plan.column) + ' into ' + plan.partCount + ' new column(s).';
+      logOperation_('Split column', message, plan.sheetName, settings);
+
+      return {
+        success: true,
         sheetName: plan.sheetName,
-        row: plan.firstDataRow,
-        column: plan.column,
-        values: plan.valuesRead
-      });
+        newColumns: plan.partCount,
+        rows: plan.grid.length,
+        undoId: snapshot.saved ? snapshot.id : '',
+        undoAvailable: snapshot.saved === true,
+        undoUnavailableReason: snapshot.saved ? '' : snapshot.reason,
+        message: message
+      };
+    } finally {
+      lock.releaseLock();
     }
-
-    var snapshot = dataOpsSaveSnapshot_('Split column', snapshotBlocks);
-
-    plan.sheet.insertColumnsAfter(plan.column, plan.partCount);
-
-    if (plan.hasHeaders) {
-      plan.sheet.getRange(1, plan.column + 1, 1, plan.partCount).setValues([plan.headers]);
-    }
-    plan.sheet
-      .getRange(plan.firstDataRow, plan.column + 1, plan.grid.length, plan.partCount)
-      .setValues(plan.grid);
-
-    if (config && config.clearOriginal) {
-      var blanks = [];
-      for (var i = 0; i < plan.valuesRead.length; i++) blanks.push(['']);
-      plan.sheet.getRange(plan.firstDataRow, plan.column, blanks.length, 1).setValues(blanks);
-    }
-
-    return {
-      success: true,
-      sheetName: plan.sheetName,
-      newColumns: plan.partCount,
-      rows: plan.grid.length,
-      undoId: snapshot.saved ? snapshot.id : '',
-      undoAvailable: snapshot.saved === true,
-      undoUnavailableReason: snapshot.saved ? '' : snapshot.reason,
-      message: 'Split ' + plan.grid.length + ' row(s) of column ' +
-        dataOpsColumnLetter_(plan.column) + ' into ' + plan.partCount + ' new column(s).'
-    };
 
   } catch (error) {
     return { success: false, error: error.message || error.toString() };
@@ -956,27 +1051,44 @@ function cleanOpsMergePlan_(config) {
     ? spreadsheet.getSheetByName(config.sheetName)
     : SpreadsheetApp.getActiveSheet();
   if (!sheet) throw new Error('Sheet not found: ' + (config ? config.sheetName : ''));
+  if (dataOpsIsInternalSheet_(sheet.getName())) {
+    throw new Error('"' + sheet.getName() + '" is a CleanSheet backup. Choose one of your own sheets.');
+  }
 
-  var columns = (config && config.columns) || [];
-  if (columns.length < 2) throw new Error('Choose at least two columns to merge.');
+  var columns = [];
+  var requested = (config && config.columns) || [];
+  var i;
+  for (i = 0; i < requested.length; i++) {
+    var number = Number(requested[i]);
+    if (number < 1 || Math.floor(number) !== number || isNaN(number)) throw new Error('"' + requested[i] + '" is not a column number.');
+    if (number > sheet.getLastColumn()) {
+      throw new Error('Column ' + number + ' is past the last column of "' + sheet.getName() + '" (' + sheet.getLastColumn() + ').');
+    }
+    if (columns.indexOf(number) === -1) columns.push(number);
+  }
+  if (columns.length < 2) throw new Error('Choose at least two different columns to merge.');
 
   var lastRow = sheet.getLastRow();
   var hasHeaders = !(config && config.hasHeaders === false);
   var firstDataRow = hasHeaders ? 2 : 1;
   if (lastRow < firstDataRow) throw new Error('There are no data rows to merge.');
 
-  var lowest = columns[0];
-  var highest = columns[0];
-  var i;
-  for (i = 1; i < columns.length; i++) {
-    if (columns[i] < lowest) lowest = columns[i];
-    if (columns[i] > highest) highest = columns[i];
-  }
+  var lowest = Math.min.apply(null, columns);
+  var highest = Math.max.apply(null, columns);
 
   // One read covering every chosen column, rather than one read per column.
   var width = highest - lowest + 1;
-  var block = sheet.getRange(firstDataRow, lowest, lastRow - firstDataRow + 1, width).getValues();
-  var headerBlock = hasHeaders ? sheet.getRange(1, lowest, 1, width).getValues()[0] : [];
+  var sourceRange = sheet.getRange(firstDataRow, lowest, lastRow - firstDataRow + 1, width);
+  var block = sourceRange.getValues();
+  var formulaBlock = sourceRange.getFormulas();
+  var headerBlock = hasHeaders ? sheet.getRange(1, lowest, 1, width).getDisplayValues()[0] : [];
+
+  var hasFormulas = false;
+  for (var f = 0; f < formulaBlock.length; f++) {
+    for (i = 0; i < columns.length; i++) {
+      if (formulaBlock[f][columns[i] - lowest]) hasFormulas = true;
+    }
+  }
 
   var separator = config && config.separator !== undefined ? String(config.separator) : ' ';
   var skipEmpty = !(config && config.skipEmpty === false);
@@ -1009,6 +1121,7 @@ function cleanOpsMergePlan_(config) {
     sourceBlock: block,
     firstDataRow: firstDataRow,
     hasHeaders: hasHeaders,
+    hasFormulas: hasFormulas,
     merged: merged,
     header: header
   };
@@ -1043,71 +1156,92 @@ function previewMergeColumns(config) {
 function applyMergeColumns(config) {
   try {
     var plan = cleanOpsMergePlan_(config);
+    var clear = !!(config && config.clearSources);
+
+    if (clear && plan.hasFormulas) {
+      throw new Error('A source column holds formulas, and clearing it would delete them. Untick "Clear the source columns" and run again.');
+    }
 
     var confirmation = dataOpsConfirmDestructive_(
       'Merge columns',
       'This inserts one new column after column ' + dataOpsColumnLetter_(plan.highest) +
-        (config && config.clearSources ? ' and clears the source columns' : '') + ' in:',
+        (clear ? ' and clears the source columns' : '') + ' in:',
       [{ name: plan.sheetName, rows: plan.merged.length }]
     );
     if (!confirmation.proceed) {
       return { success: false, cancelled: true, error: confirmation.message };
     }
 
-    var snapshotBlocks = [{
-      kind: 'insertedColumns',
-      sheetName: plan.sheetName,
-      at: plan.highest + 1,
-      count: 1
-    }];
-
-    if (config && config.clearSources) {
-      snapshotBlocks.push({
-        kind: 'values',
-        sheetName: plan.sheetName,
-        row: plan.firstDataRow,
-        column: plan.lowest,
-        values: plan.sourceBlock
-      });
+    var lock = LockService.getDocumentLock();
+    if (!lock.tryLock(10000)) {
+      return { success: false, error: 'Another CleanSheet change is running in this spreadsheet. Try again in a moment.' };
     }
-
-    var snapshot = dataOpsSaveSnapshot_('Merge columns', snapshotBlocks);
-
-    plan.sheet.insertColumnsAfter(plan.highest, 1);
-    var newColumn = plan.highest + 1;
-
-    if (plan.hasHeaders) {
-      plan.sheet.getRange(1, newColumn, 1, 1).setValues([[plan.header]]);
-    }
-    plan.sheet.getRange(plan.firstDataRow, newColumn, plan.merged.length, 1).setValues(plan.merged);
-
-    if (config && config.clearSources) {
-      var cleared = [];
-      for (var r = 0; r < plan.sourceBlock.length; r++) {
-        var row = [];
-        for (var c = 0; c < plan.width; c++) {
-          var isSource = false;
-          for (var i = 0; i < plan.columns.length; i++) {
-            if (plan.columns[i] - plan.lowest === c) isSource = true;
-          }
-          row.push(isSource ? '' : plan.sourceBlock[r][c]);
+    try {
+      var settings = getSettings();
+      var snapshot = { saved: false, reason: 'Backups are turned off in Settings.' };
+      if (settings.autoBackup) {
+        var snapshotBlocks = [{
+          kind: 'insertedColumns',
+          sheetName: plan.sheetName,
+          at: plan.highest + 1,
+          count: 1
+        }];
+        if (clear) {
+          // One block per source column, so columns between them are never rewritten on undo.
+          plan.columns.forEach(function (column) {
+            snapshotBlocks.push({
+              kind: 'values',
+              sheetName: plan.sheetName,
+              row: plan.firstDataRow,
+              column: column,
+              values: plan.sourceBlock.map(function (row) { return [row[column - plan.lowest]]; })
+            });
+          });
         }
-        cleared.push(row);
+        snapshot = dataOpsSaveSnapshot_('Merge columns', snapshotBlocks);
+        if (!snapshot.saved) {
+          return {
+            success: false,
+            error: 'Nothing was changed. ' + snapshot.reason +
+              ' Turn off "Save a backup copy before changing data" in Settings to go ahead without an undo point.'
+          };
+        }
       }
-      plan.sheet.getRange(plan.firstDataRow, plan.lowest, cleared.length, plan.width).setValues(cleared);
-    }
 
-    return {
-      success: true,
-      sheetName: plan.sheetName,
-      newColumn: dataOpsColumnLetter_(newColumn),
-      rows: plan.merged.length,
-      undoId: snapshot.saved ? snapshot.id : '',
-      undoAvailable: snapshot.saved === true,
-      undoUnavailableReason: snapshot.saved ? '' : snapshot.reason,
-      message: 'Merged ' + plan.columns.length + ' columns into column ' +
-        dataOpsColumnLetter_(newColumn) + ' for ' + plan.merged.length + ' row(s).'
-    };
+      plan.sheet.insertColumnsAfter(plan.highest, 1);
+      var newColumn = plan.highest + 1;
+
+      // The merged text is written as text: "123 456" stays text and "=1+1" is not run as a formula.
+      if (plan.hasHeaders) {
+        plan.sheet.getRange(1, newColumn, 1, 1).setValues([[toCellInput_(plan.header, false)]]);
+      }
+      plan.sheet.getRange(plan.firstDataRow, newColumn, plan.merged.length, 1)
+        .setValues(plan.merged.map(function (row) { return [toCellInput_(row[0], false)]; }));
+
+      if (clear) {
+        plan.columns.forEach(function (column) {
+          plan.sheet.getRange(plan.firstDataRow, column, plan.merged.length, 1).clearContent();
+        });
+      }
+      SpreadsheetApp.flush();
+
+      var message = 'Merged ' + plan.columns.length + ' columns into column ' +
+        dataOpsColumnLetter_(newColumn) + ' for ' + plan.merged.length + ' row(s).';
+      logOperation_('Merge columns', message, plan.sheetName, settings);
+
+      return {
+        success: true,
+        sheetName: plan.sheetName,
+        newColumn: dataOpsColumnLetter_(newColumn),
+        rows: plan.merged.length,
+        undoId: snapshot.saved ? snapshot.id : '',
+        undoAvailable: snapshot.saved === true,
+        undoUnavailableReason: snapshot.saved ? '' : snapshot.reason,
+        message: message
+      };
+    } finally {
+      lock.releaseLock();
+    }
 
   } catch (error) {
     return { success: false, error: error.message || error.toString() };

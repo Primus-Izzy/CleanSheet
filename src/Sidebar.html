@@ -1,1860 +1,1763 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <base target="_top">
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>CleanSheet - Data Cleaner</title>
-    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Google Sans', sans-serif;
-            font-size: 14px;
-            line-height: 1.5;
-            color: #202124;
-            background-color: #ffffff;
-        }
-
-        .container {
-            padding: 16px;
-            max-width: 100%;
-        }
-
-        .header {
-            text-align: center;
-            margin-bottom: 24px;
-            padding-bottom: 16px;
-            border-bottom: 1px solid #e8eaed;
-        }
-
-        .header h1 {
-            font-size: 20px;
-            font-weight: 500;
-            color: #1a73e8;
-            margin-bottom: 4px;
-        }
-
-        .header p {
-            font-size: 12px;
-            color: #5f6368;
-        }
-
-        .tabs {
-            display: flex;
-            border-bottom: 1px solid #e8eaed;
-            margin-bottom: 20px;
-        }
-
-        .tab {
-            flex: 1;
-            padding: 12px 6px;
-            text-align: center;
-            cursor: pointer;
-            border-bottom: 2px solid transparent;
-            transition: all 0.2s;
-            font-weight: 500;
-            font-size: 11px;
-        }
-
-        .tab:hover {
-            background-color: #f8f9fa;
-        }
-
-        .tab.active {
-            color: #1a73e8;
-            border-bottom-color: #1a73e8;
-        }
-
-        .tab-content {
-            display: none;
-        }
-
-        .tab-content.active {
-            display: block;
-        }
-
-        .form-group {
-            margin-bottom: 16px;
-        }
-
-        .form-label {
-            display: block;
-            font-weight: 500;
-            margin-bottom: 6px;
-            font-size: 13px;
-            color: #3c4043;
-        }
-
-        .form-input, .form-select, .form-textarea {
-            width: 100%;
-            padding: 8px 12px;
-            border: 1px solid #dadce0;
-            border-radius: 4px;
-            font-size: 13px;
-            transition: border-color 0.2s;
-        }
-
-        .form-input:focus, .form-select:focus, .form-textarea:focus {
-            outline: none;
-            border-color: #1a73e8;
-            box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);
-        }
-
-        .btn {
-            padding: 8px 16px;
-            border: none;
-            border-radius: 4px;
-            font-size: 13px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .btn-primary {
-            background-color: #1a73e8;
-            color: white;
-        }
-
-        .btn-primary:hover {
-            background-color: #1557b0;
-        }
-
-        .btn-secondary {
-            background-color: #f8f9fa;
-            color: #3c4043;
-            border: 1px solid #dadce0;
-        }
-
-        .btn-secondary:hover {
-            background-color: #e8f0fe;
-        }
-
-        .btn-success {
-            background-color: #34a853;
-            color: white;
-        }
-
-        .btn-success:hover {
-            background-color: #2d9643;
-        }
-
-        .btn-warning {
-            background-color: #fbbc04;
-            color: #202124;
-        }
-
-        .btn-warning:hover {
-            background-color: #f9ab00;
-        }
-
-        .btn-danger {
-            background-color: #ea4335;
-            color: white;
-        }
-
-        .btn-danger:hover {
-            background-color: #d73527;
-        }
-
-        .btn:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-
-        .btn-full {
-            width: 100%;
-            justify-content: center;
-        }
-
-        .analysis-card {
-            background-color: #f8f9fa;
-            border: 1px solid #e8eaed;
-            border-radius: 8px;
-            padding: 16px;
-            margin-bottom: 16px;
-        }
-
-        .analysis-header {
-            font-weight: 500;
-            font-size: 14px;
-            margin-bottom: 12px;
-            color: #3c4043;
-        }
-
-        .issue-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            font-size: 12px;
-        }
-
-        .issue-item {
-            display: flex;
-            justify-content: space-between;
-            padding: 4px 8px;
-            background-color: white;
-            border-radius: 4px;
-            border: 1px solid #e8eaed;
-        }
-
-        .issue-count {
-            font-weight: 600;
-            color: #ea4335;
-        }
-
-        .issue-count.zero {
-            color: #34a853;
-        }
-
-        .quick-actions {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-bottom: 16px;
-        }
-
-        .quick-action {
-            background-color: #e8f0fe;
-            border: 1px solid #dadce0;
-            border-radius: 6px;
-            padding: 12px 8px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.2s;
-            font-size: 12px;
-            color: #1a73e8;
-        }
-
-        .quick-action:hover {
-            background-color: #d2e3fc;
-        }
-
-        .rule-card {
-            background-color: #ffffff;
-            border: 1px solid #e8eaed;
-            border-radius: 8px;
-            padding: 12px;
-            margin-bottom: 12px;
-        }
-
-        .rule-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 8px;
-        }
-
-        .rule-title {
-            font-weight: 500;
-            font-size: 13px;
-        }
-
-        .rule-toggle {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .checkbox {
-            width: 16px;
-            height: 16px;
-        }
-
-        .rule-options {
-            margin-top: 8px;
-            display: none;
-        }
-
-        .rule-options.active {
-            display: block;
-        }
-
-        .option-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-bottom: 8px;
-        }
-
-        .template-item {
-            background-color: #ffffff;
-            border: 1px solid #e8eaed;
-            border-radius: 6px;
-            padding: 12px;
-            margin-bottom: 8px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .template-item:hover {
-            border-color: #1a73e8;
-            background-color: #f8f9fa;
-        }
-
-        .template-name {
-            font-weight: 500;
-            font-size: 13px;
-            margin-bottom: 4px;
-        }
-
-        .template-desc {
-            font-size: 11px;
-            color: #5f6368;
-        }
-
-        .preview-section {
-            background-color: #f8f9fa;
-            border: 1px solid #e8eaed;
-            border-radius: 8px;
-            padding: 12px;
-            margin-bottom: 16px;
-        }
-
-        .preview-step {
-            margin-bottom: 12px;
-            padding-bottom: 12px;
-            border-bottom: 1px solid #e8eaed;
-        }
-
-        .preview-step:last-child {
-            border-bottom: none;
-        }
-
-        .preview-title {
-            font-weight: 500;
-            font-size: 12px;
-            margin-bottom: 6px;
-            color: #3c4043;
-        }
-
-        .preview-table {
-            width: 100%;
-            font-size: 11px;
-            border-collapse: collapse;
-        }
-
-        .preview-table th,
-        .preview-table td {
-            border: 1px solid #dadce0;
-            padding: 4px;
-            text-align: left;
-        }
-
-        .preview-table th {
-            background-color: #e8eaed;
-            font-weight: 500;
-        }
-
-        .preview-before {
-            background-color: #fce8e6;
-        }
-
-        .preview-after {
-            background-color: #e6f4ea;
-        }
-
-        .log-item {
-            background-color: #ffffff;
-            border: 1px solid #e8eaed;
-            border-radius: 6px;
-            padding: 10px;
-            margin-bottom: 8px;
-            font-size: 12px;
-        }
-
-        .log-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 4px;
-        }
-
-        .log-operation {
-            font-weight: 500;
-            color: #3c4043;
-        }
-
-        .log-timestamp {
-            color: #5f6368;
-            font-size: 11px;
-        }
-
-        .log-details {
-            color: #5f6368;
-        }
-
-        .loading {
-            text-align: center;
-            padding: 20px;
-            color: #5f6368;
-        }
-
-        .error {
-            background-color: #fce8e6;
-            color: #d93025;
-            padding: 8px 12px;
-            border-radius: 4px;
-            font-size: 12px;
-            margin-bottom: 12px;
-        }
-
-        .success {
-            background-color: #e6f4ea;
-            color: #137333;
-            padding: 8px 12px;
-            border-radius: 4px;
-            font-size: 12px;
-            margin-bottom: 12px;
-        }
-
-        .info {
-            background-color: #e8f0fe;
-            color: #1a73e8;
-            padding: 8px 12px;
-            border-radius: 4px;
-            font-size: 12px;
-            margin-bottom: 12px;
-        }
-
-        .material-icons {
-            font-size: 18px;
-        }
-
-        .hidden {
-            display: none !important;
-        }
-
-        .data-overview {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 8px;
-            margin-bottom: 16px;
-        }
-
-        .data-stat {
-            text-align: center;
-            padding: 8px;
-            background-color: #f8f9fa;
-            border-radius: 4px;
-            font-size: 12px;
-        }
-
-        .data-stat-value {
-            font-weight: 600;
-            font-size: 16px;
-            color: #1a73e8;
-        }
-
-        .data-stat-label {
-            color: #5f6368;
-            font-size: 11px;
-        }
-    </style>
-
-    <style>
-        /* Scope / preview / undo panel — fits the 300px sidebar, no side scroll */
-        .dops-panel { border: 1px solid #e0e0e0; border-radius: 6px; padding: 12px; margin-bottom: 16px; }
-        .dops-title { font-weight: 600; font-size: 13px; margin-bottom: 10px; color: #202124; }
-        .dops-field { margin-bottom: 10px; }
-        .dops-label { display: block; font-size: 12px; font-weight: 500; margin-bottom: 4px; color: #3c4043; }
-        .dops-select, .dops-input { width: 100%; max-width: 100%; padding: 6px 8px; border: 1px solid #dadce0;
-            border-radius: 4px; font-size: 12px; background: #fff; color: #202124; }
-        .dops-check { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 8px; font-size: 12px; }
-        .dops-check label { font-size: 12px; line-height: 1.4; }
-        .dops-note { font-size: 12px; color: #5f6368; line-height: 1.4; margin-bottom: 10px; }
-        .dops-tool { display: none; }
-        .dops-tool.dops-active { display: block; }
-        .dops-actions { display: flex; gap: 6px; margin-top: 10px; }
-        .dops-actions .btn { flex: 1; justify-content: center; }
-        .dops-result { margin-top: 12px; font-size: 12px; }
-        .dops-summary { background: #f1f3f4; border-radius: 4px; padding: 8px; margin-bottom: 8px; line-height: 1.5; }
-        .dops-change { border-bottom: 1px solid #eee; padding: 6px 0; word-break: break-word; }
-        .dops-cellref { font-weight: 600; color: #1a73e8; font-size: 12px; }
-        .dops-before { color: #b3261e; text-decoration: line-through; }
-        .dops-after { color: #137333; }
-        .dops-scroll { max-height: 240px; overflow-y: auto; overflow-x: hidden; }
-        .dops-status { padding: 8px; border-radius: 4px; margin-top: 10px; font-size: 12px; line-height: 1.4; }
-        .dops-ok { background: #e6f4ea; color: #137333; }
-        .dops-bad { background: #fce8e6; color: #b3261e; }
-        .dops-info { background: #e8f0fe; color: #1967d2; }
-        .dops-undo-item { border: 1px solid #e0e0e0; border-radius: 4px; padding: 8px; margin-bottom: 8px; }
-        .dops-undo-meta { color: #5f6368; font-size: 12px; margin-bottom: 6px; word-break: break-word; }
-    </style>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CleanSheet</title>
+  <?!= include('Styles'); ?>
+  <style>
+    body {
+      padding: 0 12px 16px;
+    }
+
+    .app-header {
+      padding: 12px 0 8px;
+      border-bottom: 1px solid #e8eaed;
+      margin-bottom: 8px;
+    }
+
+    .app-header h1 {
+      font-size: 18px;
+      color: #1a73e8;
+    }
+
+    .app-header p {
+      margin: 2px 0 0;
+      color: #5f6368;
+      font-size: 12px;
+      word-break: break-word;
+    }
+
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid #e8eaed;
+      margin-bottom: 10px;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 9px 2px;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      color: #5f6368;
+      cursor: pointer;
+    }
+
+    .tab:hover {
+      background: #f8f9fa;
+    }
+
+    .tab.active {
+      color: #1a73e8;
+      border-bottom-color: #1a73e8;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .busy {
+      font-size: 12px;
+      color: #174ea6;
+      margin-bottom: 8px;
+    }
+
+    .confirm {
+      border: 1px solid #a8c7fa;
+      background: #f4f8fe;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .confirm-title {
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .confirm-text {
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .overview {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .stat {
+      background: #f8f9fa;
+      border-radius: 6px;
+      text-align: center;
+      padding: 8px 4px;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 600;
+      color: #1a73e8;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: #5f6368;
+    }
+
+    .issue-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .issue {
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 4px 8px;
+      border: 1px solid #e8eaed;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    .issue .count {
+      font-weight: 600;
+      color: #c5221f;
+    }
+
+    .issue .count.zero {
+      color: #137333;
+    }
+
+    .quick-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .quick-actions .btn {
+      font-size: 12px;
+      padding: 8px 6px;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    .quick-actions .wide {
+      grid-column: 1 / -1;
+    }
+
+    .row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin: 4px 0 8px;
+    }
+
+    .section-title {
+      font-weight: 500;
+      margin: 12px 0 6px;
+    }
+
+    .row-between .section-title {
+      margin: 0;
+    }
+
+    .rule-card {
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+    }
+
+    .rule-card.off {
+      opacity: 0.6;
+    }
+
+    .rule-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .rule-head .check {
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    .rule-head .select {
+      flex: 1;
+    }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      color: #5f6368;
+      font-size: 15px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .icon-btn:hover {
+      background: #fce8e6;
+      color: #c5221f;
+    }
+
+    .rule-name {
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+
+    .rule-options .label {
+      font-size: 12px;
+      margin: 6px 0 2px;
+    }
+
+    .option-grid .select {
+      margin-top: 2px;
+    }
+
+    details.columns {
+      margin-top: 6px;
+      font-size: 12px;
+    }
+
+    details.columns summary {
+      cursor: pointer;
+      color: #1a73e8;
+    }
+
+    details.columns .check {
+      margin-left: 4px;
+    }
+
+    .preview-rule {
+      border-top: 1px solid #e8eaed;
+      padding-top: 8px;
+      margin-top: 8px;
+    }
+
+    .preview-title {
+      font-weight: 500;
+    }
+
+    table.examples {
+      margin-top: 4px;
+    }
+
+    .space {
+      color: #c5221f;
+    }
+
+    .template {
+      border: 1px solid #e8eaed;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+    }
+
+    .template-name {
+      font-weight: 500;
+    }
+
+    .template-desc,
+    .template-rules,
+    .template-meta {
+      font-size: 12px;
+      color: #5f6368;
+    }
+
+    .template .actions {
+      margin-top: 6px;
+    }
+
+    .log {
+      border-bottom: 1px solid #eceff1;
+      padding: 6px 0;
+      font-size: 12px;
+    }
+
+    .log-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .log-op {
+      font-weight: 500;
+    }
+
+    .empty {
+      color: #5f6368;
+      font-style: italic;
+      font-size: 12px;
+    }
+
+    /* Tools tab: scope, preview and undo. Fits the 300 px sidebar without sideways scrolling. */
+    .tool { display: none; }
+    .tool.active { display: block; }
+    .tool-summary { background: #f1f3f4; border-radius: 4px; padding: 8px; margin-bottom: 8px; line-height: 1.5; font-size: 12px; }
+    .tool-change { border-bottom: 1px solid #eee; padding: 6px 0; word-break: break-word; font-size: 12px; }
+    .tool-cell { font-weight: 600; color: #1a73e8; }
+    .tool-before { color: #b3261e; text-decoration: line-through; }
+    .tool-after { color: #137333; }
+    .tool-scroll { max-height: 240px; overflow-y: auto; overflow-x: hidden; }
+    .tool-undo-item { border: 1px solid #e0e0e0; border-radius: 4px; padding: 8px; margin-bottom: 8px; font-size: 12px; }
+    .tool-note { font-size: 12px; color: #5f6368; line-height: 1.4; margin: 0 0 8px; }
+
+    .footer {
+      margin-top: 16px;
+      padding-top: 8px;
+      border-top: 1px solid #e8eaed;
+      font-size: 12px;
+      color: #5f6368;
+    }
+  </style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h1><i class="material-icons" style="vertical-align: middle; margin-right: 8px;">cleaning_services</i>CleanSheet</h1>
-            <p>Data Cleaning & Standardization</p>
-        </div>
+  <header class="app-header">
+    <h1>CleanSheet</h1>
+    <p id="sheet-label">Data cleaning &amp; standardization</p>
+  </header>
 
-        <div class="tabs">
-            <div class="tab active" onclick="switchTab('analyze')">Analyze</div>
-            <div class="tab" onclick="switchTab('clean')">Clean</div>
-            <div class="tab" onclick="switchTab('tools')">Tools</div>
-            <div class="tab" onclick="switchTab('templates')">Templates</div>
-            <div class="tab" onclick="switchTab('history')">History</div>
-        </div>
+  <nav class="tabs" role="tablist">
+    <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="analyze">Analyze</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="clean">Clean</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="tools">Tools</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="templates">Templates</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="history">History</button>
+  </nav>
 
-        <!-- Analyze Tab -->
-        <div id="analyze-tab" class="tab-content active">
-            <div class="form-group">
-                <button class="btn btn-secondary btn-full" onclick="analyzeSheet()">
-                    <i class="material-icons">analytics</i>
-                    Analyze Current Sheet
-                </button>
-            </div>
+  <div id="busy" class="busy hidden" role="status">Working…</div>
+  <div id="status" aria-live="polite"></div>
 
-            <div id="sheet-analysis" class="hidden">
-                <div class="data-overview">
-                    <div class="data-stat">
-                        <div class="data-stat-value" id="sheet-rows">0</div>
-                        <div class="data-stat-label">Rows</div>
-                    </div>
-                    <div class="data-stat">
-                        <div class="data-stat-value" id="sheet-cols">0</div>
-                        <div class="data-stat-label">Columns</div>
-                    </div>
-                    <div class="data-stat">
-                        <div class="data-stat-value" id="has-headers">?</div>
-                        <div class="data-stat-label">Headers</div>
-                    </div>
-                </div>
-
-                <div class="analysis-card">
-                    <div class="analysis-header">Data Quality Issues Found</div>
-                    <div class="issue-grid">
-                        <div class="issue-item">
-                            <span>Duplicates:</span>
-                            <span class="issue-count" id="duplicates-count">0</span>
-                        </div>
-                        <div class="issue-item">
-                            <span>Empty Rows:</span>
-                            <span class="issue-count" id="empty-rows-count">0</span>
-                        </div>
-                        <div class="issue-item">
-                            <span>Empty Cells:</span>
-                            <span class="issue-count" id="empty-cells-count">0</span>
-                        </div>
-                        <div class="issue-item">
-                            <span>Whitespace:</span>
-                            <span class="issue-count" id="whitespace-count">0</span>
-                        </div>
-                        <div class="issue-item">
-                            <span>Case Issues:</span>
-                            <span class="issue-count" id="case-count">0</span>
-                        </div>
-                        <div class="issue-item">
-                            <span>Format Issues:</span>
-                            <span class="issue-count" id="format-count">0</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Quick Actions:</label>
-                    <div class="quick-actions">
-                        <div class="quick-action" onclick="quickClean('duplicates')">
-                            <i class="material-icons" style="font-size: 16px;">content_copy</i>
-                            <div>Remove<br>Duplicates</div>
-                        </div>
-                        <div class="quick-action" onclick="quickClean('whitespace')">
-                            <i class="material-icons" style="font-size: 16px;">space_bar</i>
-                            <div>Trim<br>Whitespace</div>
-                        </div>
-                        <div class="quick-action" onclick="quickClean('case')">
-                            <i class="material-icons" style="font-size: 16px;">text_fields</i>
-                            <div>Fix<br>Case</div>
-                        </div>
-                        <div class="quick-action" onclick="quickClean('empty')">
-                            <i class="material-icons" style="font-size: 16px;">delete_sweep</i>
-                            <div>Remove<br>Empty</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div id="analyze-loading" class="loading hidden">
-                <i class="material-icons">hourglass_empty</i>
-                <br>Analyzing sheet data...
-            </div>
-        </div>
-
-        <!-- Clean Tab -->
-        <div id="clean-tab" class="tab-content">
-            <div class="form-group">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                    <label class="form-label" style="margin: 0;">Cleaning Rules:</label>
-                    <button class="btn btn-secondary" onclick="addRule()">
-                        <i class="material-icons">add</i>
-                        Add Rule
-                    </button>
-                </div>
-                <div id="rules-container"></div>
-            </div>
-
-            <div class="form-group">
-                <button class="btn btn-warning btn-full" onclick="previewCleaning()" id="preview-btn">
-                    <i class="material-icons">preview</i>
-                    Preview Changes
-                </button>
-            </div>
-
-            <div id="preview-results" class="preview-section hidden">
-                <div class="analysis-header">Preview Results</div>
-                <div id="preview-content"></div>
-            </div>
-
-            <div class="form-group">
-                <button class="btn btn-success btn-full" onclick="applyCleaningRules()" id="apply-btn">
-                    <i class="material-icons">cleaning_services</i>
-                    Apply Cleaning Rules
-                </button>
-            </div>
-
-            <div id="clean-loading" class="loading hidden">
-                <i class="material-icons">hourglass_empty</i>
-                <br>Processing cleaning rules...
-            </div>
-        </div>
-
-        <!-- Tools Tab: selection/sheet/all-sheets scope, preview, undo -->
-        <div id="tools-tab" class="tab-content">
-
-      <div class="dops-panel">
-        <div class="dops-title">Scope, preview and undo</div>
-
-        <div class="dops-field">
-          <label class="dops-label" for="dopsScope">Work on</label>
-          <select class="dops-select" id="dopsScope" onchange="dopsRefreshScope()">
-            <option value="selection">The cells I have selected</option>
-            <option value="sheet" selected>The whole active sheet</option>
-            <option value="allSheets">Every sheet in this file</option>
-          </select>
-        </div>
-        <div class="dops-note" id="dopsScopeSummary">Reading the current selection.</div>
-
-        <div class="dops-field">
-          <label class="dops-label" for="dopsTool">Tool</label>
-          <select class="dops-select" id="dopsTool" onchange="dopsSwitchTool()">
-            <option value="case">Change case</option>
-            <option value="dates">Standardise dates by locale</option>
-            <option value="numbers">Standardise numbers by locale</option>
-            <option value="replace">Find and replace</option>
-            <option value="split">Split a column</option>
-            <option value="merge">Merge columns</option>
-            <option value="undo">Undo history</option>
-          </select>
-        </div>
-
-        <div class="dops-tool dops-active" id="dopsToolcase">
-          <div class="dops-field">
-            <label class="dops-label" for="dopsCaseTarget">Convert text to</label>
-            <select class="dops-select" id="dopsCaseTarget"></select>
-          </div>
-          <div class="dops-check">
-            <input type="checkbox" id="dopsCaseSkipHeader" checked>
-            <label for="dopsCaseSkipHeader">Leave row 1 alone (header row)</label>
-          </div>
-        </div>
-
-        <div class="dops-tool" id="dopsTooldates">
-          <div class="dops-field">
-            <label class="dops-label" for="dopsDateOrder">Dates in my data are written</label>
-            <select class="dops-select" id="dopsDateOrder" onchange="dopsDateOrderHelp()"></select>
-          </div>
-          <div class="dops-note" id="dopsDateOrderNote"></div>
-          <div class="dops-field">
-            <label class="dops-label" for="dopsDateOutput">Show them as</label>
-            <select class="dops-select" id="dopsDateOutput"></select>
-          </div>
-          <div class="dops-check">
-            <input type="checkbox" id="dopsDateAsText">
-            <label for="dopsDateAsText">Write plain text instead of real date values</label>
-          </div>
-          <div class="dops-check">
-            <input type="checkbox" id="dopsDateSkipHeader" checked>
-            <label for="dopsDateSkipHeader">Leave row 1 alone (header row)</label>
-          </div>
-        </div>
-
-        <div class="dops-tool" id="dopsToolnumbers">
-          <div class="dops-field">
-            <label class="dops-label" for="dopsNumInDecimal">Decimal separator in my data</label>
-            <select class="dops-select" id="dopsNumInDecimal"></select>
-          </div>
-          <div class="dops-field">
-            <label class="dops-label" for="dopsNumInGroup">Digit grouping in my data</label>
-            <select class="dops-select" id="dopsNumInGroup"></select>
-          </div>
-          <div class="dops-field">
-            <label class="dops-label" for="dopsNumDecimals">Decimal places to keep</label>
-            <input type="number" class="dops-input" id="dopsNumDecimals" value="2" min="0" max="10">
-          </div>
-          <div class="dops-check">
-            <input type="checkbox" id="dopsNumAsText" onchange="dopsToggleNumberText()">
-            <label for="dopsNumAsText">Write formatted text instead of real numbers</label>
-          </div>
-          <div id="dopsNumTextOptions" style="display:none;">
-            <div class="dops-field">
-              <label class="dops-label" for="dopsNumOutDecimal">Decimal separator to write</label>
-              <select class="dops-select" id="dopsNumOutDecimal"></select>
-            </div>
-            <div class="dops-field">
-              <label class="dops-label" for="dopsNumOutGroup">Digit grouping to write</label>
-              <select class="dops-select" id="dopsNumOutGroup"></select>
-            </div>
-          </div>
-          <div class="dops-check">
-            <input type="checkbox" id="dopsNumSkipHeader" checked>
-            <label for="dopsNumSkipHeader">Leave row 1 alone (header row)</label>
-          </div>
-        </div>
-
-        <div class="dops-tool" id="dopsToolreplace">
-          <div class="dops-field">
-            <label class="dops-label" for="dopsFind">Find</label>
-            <input type="text" class="dops-input" id="dopsFind" placeholder="Text or pattern">
-          </div>
-          <div class="dops-field">
-            <label class="dops-label" for="dopsReplace">Replace with</label>
-            <input type="text" class="dops-input" id="dopsReplace" placeholder="Leave empty to delete">
-          </div>
-          <div class="dops-check">
-            <input type="checkbox" id="dopsMatchCase">
-            <label for="dopsMatchCase">Match case</label>
-          </div>
-          <div class="dops-check">
-            <input type="checkbox" id="dopsWholeWord">
-            <label for="dopsWholeWord">Whole words only</label>
-          </div>
-          <div class="dops-check">
-            <input type="checkbox" id="dopsUseRegex">
-            <label for="dopsUseRegex">Treat &quot;Find&quot; as a regular expression</label>
-          </div>
-          <div class="dops-check">
-            <input type="checkbox" id="dopsReplaceSkipHeader" checked>
-            <label for="dopsReplaceSkipHeader">Leave row 1 alone (header row)</label>
-          </div>
-        </div>
-
-        <div class="dops-tool" id="dopsToolsplit">
-          <div class="dops-note">Splitting works on one sheet and inserts new columns beside the original, so nothing else moves.</div>
-          <div class="dops-field">
-            <label class="dops-label" for="dopsSplitSheet">Sheet</label>
-            <select class="dops-select" id="dopsSplitSheet"></select>
-          </div>
-          <div class="dops-field">
-            <label class="dops-label" for="dopsSplitColumn">Column number to split</label>
-            <input type="number" class="dops-input" id="dopsSplitColumn" value="1" min="1">
-          </div>
-          <div class="dops-field">
-            <label class="dops-label" for="dopsSplitMethod">Split by</label>
-            <select class="dops-select" id="dopsSplitMethod" onchange="dopsSwitchSplitMethod()">
-              <option value="delimiter">A separator character</option>
-              <option value="regex">A regular expression</option>
-              <option value="fixed">Fixed character widths</option>
-            </select>
-          </div>
-          <div class="dops-field" id="dopsSplitDelimiterField">
-            <label class="dops-label" for="dopsSplitDelimiter">Separator</label>
-            <input type="text" class="dops-input" id="dopsSplitDelimiter" value="," placeholder="For example , or ; or a space">
-          </div>
-          <div class="dops-field" id="dopsSplitPatternField" style="display:none;">
-            <label class="dops-label" for="dopsSplitPattern">Regular expression</label>
-            <input type="text" class="dops-input" id="dopsSplitPattern" placeholder="\s*[,;]\s*">
-          </div>
-          <div class="dops-field" id="dopsSplitWidthsField" style="display:none;">
-            <label class="dops-label" for="dopsSplitWidths">Widths, comma separated</label>
-            <input type="text" class="dops-input" id="dopsSplitWidths" placeholder="3,4,5">
-          </div>
-          <div class="dops-field">
-            <label class="dops-label" for="dopsSplitMax">Most columns to create</label>
-            <input type="number" class="dops-input" id="dopsSplitMax" value="10" min="1" max="50">
-          </div>
-          <div class="dops-check">
-            <input type="checkbox" id="dopsSplitHeaders" checked>
-            <label for="dopsSplitHeaders">Row 1 is a header row</label>
-          </div>
-          <div class="dops-check">
-            <input type="checkbox" id="dopsSplitClear">
-            <label for="dopsSplitClear">Clear the original column afterwards</label>
-          </div>
-        </div>
-
-        <div class="dops-tool" id="dopsToolmerge">
-          <div class="dops-field">
-            <label class="dops-label" for="dopsMergeSheet">Sheet</label>
-            <select class="dops-select" id="dopsMergeSheet"></select>
-          </div>
-          <div class="dops-field">
-            <label class="dops-label" for="dopsMergeColumns">Column numbers to merge, in order</label>
-            <input type="text" class="dops-input" id="dopsMergeColumns" placeholder="1,2,4">
-          </div>
-          <div class="dops-field">
-            <label class="dops-label" for="dopsMergeSeparator">Join the values with</label>
-            <input type="text" class="dops-input" id="dopsMergeSeparator" value=" " placeholder="A space, comma, dash">
-          </div>
-          <div class="dops-field">
-            <label class="dops-label" for="dopsMergeHeader">Header for the new column</label>
-            <input type="text" class="dops-input" id="dopsMergeHeader" placeholder="Leave empty to build one">
-          </div>
-          <div class="dops-check">
-            <input type="checkbox" id="dopsMergeSkipEmpty" checked>
-            <label for="dopsMergeSkipEmpty">Skip blanks rather than leaving double separators</label>
-          </div>
-          <div class="dops-check">
-            <input type="checkbox" id="dopsMergeHeaders" checked>
-            <label for="dopsMergeHeaders">Row 1 is a header row</label>
-          </div>
-          <div class="dops-check">
-            <input type="checkbox" id="dopsMergeClear">
-            <label for="dopsMergeClear">Clear the source columns afterwards</label>
-          </div>
-        </div>
-
-        <div class="dops-tool" id="dopsToolundo">
-          <div class="dops-note">Every change made from this panel stores the values it replaced. Undo writes those values back. Cell formatting, notes and validation rules are not stored, so they are left as they are.</div>
-          <div class="dops-actions">
-            <button class="btn btn-full" onclick="dopsLoadUndo()">Refresh list</button>
-            <button class="btn btn-full btn-warning" onclick="dopsUndoLast()">Undo last</button>
-          </div>
-          <div id="dopsUndoList" class="dops-scroll"></div>
-        </div>
-
-        <div class="dops-actions" id="dopsRunActions">
-          <button class="btn btn-full" onclick="dopsPreview()">Preview</button>
-          <button class="btn btn-full btn-success" onclick="dopsApply()">Apply</button>
-        </div>
-
-        <div id="dopsStatus"></div>
-        <div id="dopsResult" class="dops-result"></div>
-      </div>
-        </div>
-
-        <!-- Templates Tab -->
-        <div id="templates-tab" class="tab-content">
-            <div class="form-group">
-                <label class="form-label">Predefined Templates:</label>
-                <div id="predefined-templates"></div>
-            </div>
-
-            <div class="form-group">
-                <label class="form-label">My Templates:</label>
-                <button class="btn btn-secondary" onclick="saveCurrentTemplate()" style="float: right; margin-bottom: 8px;">
-                    <i class="material-icons">save</i>
-                    Save Current Rules
-                </button>
-                <div style="clear: both;"></div>
-                <div id="user-templates"></div>
-            </div>
-
-            <!-- Save Template Modal -->
-            <div id="save-template-modal" class="hidden" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; align-items: center; justify-content: center;">
-                <div style="background: white; padding: 20px; border-radius: 8px; width: 90%; max-width: 400px;">
-                    <h3 style="margin-bottom: 16px;">Save Cleaning Template</h3>
-                    <div class="form-group">
-                        <label class="form-label" for="template-name">Template Name:</label>
-                        <input type="text" class="form-input" id="template-name" placeholder="Enter template name">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="template-description">Description:</label>
-                        <textarea class="form-textarea" id="template-description" placeholder="Describe this template"></textarea>
-                    </div>
-                    <div style="display: flex; gap: 8px; justify-content: end;">
-                        <button class="btn btn-secondary" onclick="closeSaveTemplateModal()">Cancel</button>
-                        <button class="btn btn-primary" onclick="saveTemplate()">Save</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- History Tab -->
-        <div id="history-tab" class="tab-content">
-            <div class="form-group">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                    <label class="form-label" style="margin: 0;">Cleaning History:</label>
-                    <button class="btn btn-secondary" onclick="loadHistory()">
-                        <i class="material-icons">refresh</i>
-                        Refresh
-                    </button>
-                </div>
-                <div id="history-logs"></div>
-            </div>
-        </div>
-
-        <div id="status-message"></div>
+  <div id="confirm" class="confirm hidden" role="alertdialog" aria-labelledby="confirm-title">
+    <div id="confirm-title" class="confirm-title"></div>
+    <div id="confirm-text" class="confirm-text"></div>
+    <div id="confirm-details"></div>
+    <div class="actions end">
+      <button type="button" id="confirm-cancel" class="btn btn-secondary">Cancel</button>
+      <button type="button" id="confirm-ok" class="btn btn-primary act">Apply</button>
     </div>
+  </div>
 
-    <script>
-        let sheetInfo = {};
-        let cleaningRules = [];
-        let ruleCounter = 0;
+  <!-- Analyze -->
+  <section id="tab-analyze" class="tab-panel active" role="tabpanel">
+    <div id="analysis-loading" class="message info">Analyzing the current sheet…</div>
+    <div id="analysis-empty" class="message warning hidden"></div>
+    <div id="analysis" class="hidden">
+      <div class="overview">
+        <div class="stat"><div class="stat-value" id="stat-rows">0</div><div class="stat-label">Data rows</div></div>
+        <div class="stat"><div class="stat-value" id="stat-cols">0</div><div class="stat-label">Columns</div></div>
+        <div class="stat"><div class="stat-value" id="stat-issues">0</div><div class="stat-label">Issues</div></div>
+      </div>
+      <label class="check"><input type="checkbox" id="has-headers"> First row is a header (never changed)</label>
 
-        function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+      <div class="card">
+        <div class="card-title">Issues found</div>
+        <div id="issue-grid" class="issue-grid"></div>
+      </div>
 
-        // Tab Management
-        function switchTab(tabName) {
-            // Remove active class from all tabs and content
-            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
-            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
-            
-            // Add active class to selected tab and content
-            event.target.classList.add('active');
-            document.getElementById(tabName + '-tab').classList.add('active');
-            
-            // Load data for specific tabs
-            if (tabName === 'templates') {
-                loadTemplates();
-            } else if (tabName === 'history') {
-                loadHistory();
-            }
-        }
+      <div class="card">
+        <div class="card-title">Quick fixes</div>
+        <div class="quick-actions">
+          <button type="button" class="btn btn-secondary act" data-quick="duplicates">Remove duplicate rows</button>
+          <button type="button" class="btn btn-secondary act" data-quick="whitespace">Trim whitespace</button>
+          <button type="button" class="btn btn-secondary act" data-quick="case">Fix case (Title Case)</button>
+          <button type="button" class="btn btn-secondary act" data-quick="empty">Remove empty rows &amp; columns</button>
+          <button type="button" class="btn btn-secondary act wide" data-quick="formats">Convert text to numbers &amp; dates</button>
+        </div>
+        <p class="hint">You see what will change before anything is applied.</p>
+      </div>
 
-        // Sheet Analysis
-        function analyzeSheet() {
-            showMessage('Analyzing sheet data...', 'info');
-            document.getElementById('analyze-loading').classList.remove('hidden');
-            
-            google.script.run
-                .withSuccessHandler(onSheetAnalyzed)
-                .withFailureHandler(onError)
-                .getSheetInfo();
-        }
+      <div class="card">
+        <div class="card-title">Columns</div>
+        <table class="data" id="columns-table"></table>
+      </div>
+      <p class="hint" id="formula-note"></p>
+    </div>
+    <div class="actions">
+      <button type="button" id="analyze-btn" class="btn btn-secondary btn-full act">Analyze current sheet</button>
+    </div>
+  </section>
 
-        function onSheetAnalyzed(result) {
-            document.getElementById('analyze-loading').classList.add('hidden');
-            
-            if (result.error) {
-                showMessage(result.error, 'error');
-                return;
-            }
-            
-            sheetInfo = result;
-            
-            // Update overview
-            document.getElementById('sheet-rows').textContent = result.numRows;
-            document.getElementById('sheet-cols').textContent = result.numCols;
-            document.getElementById('has-headers').textContent = result.hasHeaders ? 'Yes' : 'No';
-            
-            // Update issue counts
-            updateIssueCount('duplicates-count', result.issues.duplicates);
-            updateIssueCount('empty-rows-count', result.issues.emptyRows);
-            updateIssueCount('empty-cells-count', result.issues.emptyCells);
-            updateIssueCount('whitespace-count', result.issues.whitespaceIssues);
-            updateIssueCount('case-count', result.issues.caseInconsistencies);
-            updateIssueCount('format-count', result.issues.formatInconsistencies);
-            
-            document.getElementById('sheet-analysis').classList.remove('hidden');
-            showMessage('Sheet analysis complete!', 'success');
-        }
+  <!-- Clean -->
+  <section id="tab-clean" class="tab-panel" role="tabpanel">
+    <div class="row-between">
+      <span class="section-title">Cleaning rules</span>
+      <button type="button" id="add-rule-btn" class="btn btn-secondary act">Add rule</button>
+    </div>
+    <p class="hint">Rules run from top to bottom on the active sheet. Header cells and formulas are never changed.</p>
+    <div id="rules"></div>
+    <div class="actions">
+      <button type="button" id="preview-btn" class="btn btn-secondary act">Preview changes</button>
+      <button type="button" id="apply-btn" class="btn btn-primary act">Apply rules</button>
+    </div>
+    <div id="preview" class="hidden"></div>
+  </section>
 
-        function updateIssueCount(elementId, count) {
-            const element = document.getElementById(elementId);
-            element.textContent = count;
-            element.className = count === 0 ? 'issue-count zero' : 'issue-count';
-        }
+  <!-- Tools -->
+  <section id="tab-tools" class="tab-panel" role="tabpanel">
+    <div class="card">
+      <div class="card-title">Scope, preview and undo</div>
+      <div class="field">
+        <label for="tool-scope">Work on</label>
+        <select id="tool-scope" class="select">
+          <option value="selection">The cells I have selected</option>
+          <option value="sheet" selected>The whole active sheet</option>
+          <option value="allSheets">Every sheet in this file</option>
+        </select>
+      </div>
+      <p class="tool-note" id="tool-scope-summary">Reading the current selection.</p>
 
-        // Quick Clean Actions
-        function quickClean(type) {
-            let config = {};
-            let action = '';
-            
-            switch (type) {
-                case 'duplicates':
-                    config = { hasHeaders: sheetInfo.hasHeaders, useBuiltIn: true };
-                    action = 'removeDuplicates';
-                    break;
-                case 'whitespace':
-                    config = { trimAll: true };
-                    action = 'trimWhitespace';
-                    break;
-                case 'case':
-                    config = { caseType: 'title' };
-                    action = 'convertCase';
-                    break;
-                case 'empty':
-                    config = { removeEmptyRows: true, removeEmptyColumns: true };
-                    action = 'removeEmptyRowsColumns';
-                    break;
-            }
-            
-            showMessage(`Applying ${type} cleaning...`, 'info');
-            
-            google.script.run
-                .withSuccessHandler(onQuickCleanComplete)
-                .withFailureHandler(onError)
-                [action](config);
-        }
+      <div class="field">
+        <label for="tool-choice">Tool</label>
+        <select id="tool-choice" class="select">
+          <option value="case">Change case</option>
+          <option value="dates">Standardise dates by locale</option>
+          <option value="numbers">Standardise numbers by locale</option>
+          <option value="replace">Find and replace</option>
+          <option value="split">Split a column</option>
+          <option value="merge">Merge columns</option>
+          <option value="near">Find near duplicates</option>
+          <option value="quality">Check data quality</option>
+          <option value="undo">Undo history</option>
+        </select>
+      </div>
 
-        function onQuickCleanComplete(result) {
-            if (result.success) {
-                showMessage('Quick clean completed successfully!', 'success');
-                // Refresh analysis
-                analyzeSheet();
-            } else {
-                showMessage('Quick clean failed: ' + result.error, 'error');
-            }
-        }
+      <div class="tool active" id="tool-case">
+        <div class="field">
+          <label for="case-target">Convert text to</label>
+          <select id="case-target" class="select"></select>
+        </div>
+        <p class="tool-note">Email addresses are lower-cased and web addresses are left alone.</p>
+        <label class="check"><input type="checkbox" id="case-header" checked> Leave row 1 alone (header row)</label>
+      </div>
 
-        // Rules Management
-        function addRule() {
-            ruleCounter++;
-            const rule = {
-                id: ruleCounter,
-                enabled: true,
-                type: 'trimWhitespace',
-                name: `Rule ${ruleCounter}`,
-                config: {}
-            };
-            
-            cleaningRules.push(rule);
-            renderRules();
-        }
+      <div class="tool" id="tool-dates">
+        <div class="field">
+          <label for="date-order">Dates in my data are written</label>
+          <select id="date-order" class="select"></select>
+        </div>
+        <p class="tool-note" id="date-order-note"></p>
+        <div class="field">
+          <label for="date-output">Show them as</label>
+          <select id="date-output" class="select"></select>
+        </div>
+        <label class="check"><input type="checkbox" id="date-text"> Write plain text instead of real date values</label>
+        <label class="check"><input type="checkbox" id="date-header" checked> Leave row 1 alone (header row)</label>
+      </div>
 
-        function renderRules() {
-            const container = document.getElementById('rules-container');
-            if (cleaningRules.length === 0) {
-                container.innerHTML = '<p style="color: #5f6368; font-style: italic;">No rules configured. Click "Add Rule" to start.</p>';
-                return;
-            }
-            
-            container.innerHTML = cleaningRules.map(rule => createRuleHTML(rule)).join('');
-        }
+      <div class="tool" id="tool-numbers">
+        <div class="field">
+          <label for="num-in-decimal">Decimal separator in my data</label>
+          <select id="num-in-decimal" class="select"></select>
+        </div>
+        <div class="field">
+          <label for="num-in-group">Digit grouping in my data</label>
+          <select id="num-in-group" class="select"></select>
+        </div>
+        <div class="field">
+          <label for="num-decimals">Decimal places to keep</label>
+          <input type="number" id="num-decimals" class="input" value="2" min="0" max="10">
+        </div>
+        <label class="check"><input type="checkbox" id="num-text"> Write formatted text instead of real numbers</label>
+        <div id="num-text-options" class="hidden">
+          <div class="field">
+            <label for="num-out-decimal">Decimal separator to write</label>
+            <select id="num-out-decimal" class="select"></select>
+          </div>
+          <div class="field">
+            <label for="num-out-group">Digit grouping to write</label>
+            <select id="num-out-group" class="select"></select>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="num-header" checked> Leave row 1 alone (header row)</label>
+      </div>
 
-        function createRuleHTML(rule) {
-            return `
-                <div class="rule-card">
-                    <div class="rule-header">
-                        <div class="rule-title">${escapeHtml(rule.name)}</div>
-                        <div class="rule-toggle">
-                            <input type="checkbox" class="checkbox" ${rule.enabled ? 'checked' : ''} 
-                                   onchange="toggleRule(${rule.id}, this.checked)">
-                            <label>Enabled</label>
-                            <button class="btn btn-danger" onclick="removeRule(${rule.id})" style="margin-left: 8px; padding: 4px 8px;">
-                                <i class="material-icons" style="font-size: 16px;">delete</i>
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <div class="option-row">
-                        <div>
-                            <label class="form-label">Rule Type:</label>
-                            <select class="form-select" onchange="updateRuleType(${rule.id}, this.value)">
-                                <option value="trimWhitespace" ${rule.type === 'trimWhitespace' ? 'selected' : ''}>Trim Whitespace</option>
-                                <option value="removeDuplicates" ${rule.type === 'removeDuplicates' ? 'selected' : ''}>Remove Duplicates</option>
-                                <option value="convertCase" ${rule.type === 'convertCase' ? 'selected' : ''}>Convert Case</option>
-                                <option value="standardizeData" ${rule.type === 'standardizeData' ? 'selected' : ''}>Standardize Data</option>
-                                <option value="removeEmptyRowsColumns" ${rule.type === 'removeEmptyRowsColumns' ? 'selected' : ''}>Remove Empty</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="form-label">Rule Name:</label>
-                            <input type="text" class="form-input" value="${escapeHtml(rule.name)}"
-                                   onchange="updateRuleName(${rule.id}, this.value)">
-                        </div>
-                    </div>
-                    
-                    <div class="rule-options ${rule.enabled ? 'active' : ''}" id="options-${rule.id}">
-                        ${createRuleOptionsHTML(rule)}
-                    </div>
-                </div>
-            `;
-        }
+      <div class="tool" id="tool-replace">
+        <div class="field">
+          <label for="find-text">Find</label>
+          <input type="text" id="find-text" class="input" placeholder="Text or pattern">
+        </div>
+        <div class="field">
+          <label for="replace-text">Replace with</label>
+          <input type="text" id="replace-text" class="input" placeholder="Leave empty to delete">
+        </div>
+        <label class="check"><input type="checkbox" id="find-case"> Match case</label>
+        <label class="check"><input type="checkbox" id="find-word"> Whole words only</label>
+        <label class="check"><input type="checkbox" id="find-regex"> Treat &quot;Find&quot; as a regular expression</label>
+        <label class="check"><input type="checkbox" id="replace-header" checked> Leave row 1 alone (header row)</label>
+      </div>
 
-        function createRuleOptionsHTML(rule) {
-            switch (rule.type) {
-                case 'trimWhitespace':
-                    return `
-                        <label style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
-                            <input type="checkbox" ${rule.config.trimAll ? 'checked' : ''} 
-                                   onchange="updateRuleConfig(${rule.id}, 'trimAll', this.checked)">
-                            Trim all whitespace (leading, trailing, internal)
-                        </label>
-                    `;
-                case 'convertCase':
-                    return `
-                        <label class="form-label">Case Type:</label>
-                        <select class="form-select" onchange="updateRuleConfig(${rule.id}, 'caseType', this.value)">
-                            <option value="title" ${rule.config.caseType === 'title' ? 'selected' : ''}>Title Case</option>
-                            <option value="upper" ${rule.config.caseType === 'upper' ? 'selected' : ''}>UPPERCASE</option>
-                            <option value="lower" ${rule.config.caseType === 'lower' ? 'selected' : ''}>lowercase</option>
-                            <option value="sentence" ${rule.config.caseType === 'sentence' ? 'selected' : ''}>Sentence case</option>
-                            <option value="camel" ${rule.config.caseType === 'camel' ? 'selected' : ''}>camelCase</option>
-                            <option value="pascal" ${rule.config.caseType === 'pascal' ? 'selected' : ''}>PascalCase</option>
-                        </select>
-                    `;
-                case 'standardizeData':
-                    return `
-                        <div style="display: grid; gap: 4px;">
-                            <label style="display: flex; align-items: center; gap: 6px;">
-                                <input type="checkbox" ${rule.config.standardizePhones ? 'checked' : ''} 
-                                       onchange="updateRuleConfig(${rule.id}, 'standardizePhones', this.checked)">
-                                Standardize phone numbers
-                            </label>
-                            <label style="display: flex; align-items: center; gap: 6px;">
-                                <input type="checkbox" ${rule.config.standardizeEmails ? 'checked' : ''} 
-                                       onchange="updateRuleConfig(${rule.id}, 'standardizeEmails', this.checked)">
-                                Standardize email addresses
-                            </label>
-                            <label style="display: flex; align-items: center; gap: 6px;">
-                                <input type="checkbox" ${rule.config.standardizeDates ? 'checked' : ''} 
-                                       onchange="updateRuleConfig(${rule.id}, 'standardizeDates', this.checked)">
-                                Standardize dates
-                            </label>
-                            <label style="display: flex; align-items: center; gap: 6px;">
-                                <input type="checkbox" ${rule.config.standardizeNumbers ? 'checked' : ''} 
-                                       onchange="updateRuleConfig(${rule.id}, 'standardizeNumbers', this.checked)">
-                                Standardize numbers
-                            </label>
-                        </div>
-                    `;
-                case 'removeEmptyRowsColumns':
-                    return `
-                        <div style="display: grid; gap: 4px;">
-                            <label style="display: flex; align-items: center; gap: 6px;">
-                                <input type="checkbox" ${rule.config.removeEmptyRows ? 'checked' : ''} 
-                                       onchange="updateRuleConfig(${rule.id}, 'removeEmptyRows', this.checked)">
-                                Remove empty rows
-                            </label>
-                            <label style="display: flex; align-items: center; gap: 6px;">
-                                <input type="checkbox" ${rule.config.removeEmptyColumns ? 'checked' : ''} 
-                                       onchange="updateRuleConfig(${rule.id}, 'removeEmptyColumns', this.checked)">
-                                Remove empty columns
-                            </label>
-                        </div>
-                    `;
-                case 'removeDuplicates':
-                    return `
-                        <label style="display: flex; align-items: center; gap: 6px;">
-                            <input type="checkbox" ${rule.config.hasHeaders !== false ? 'checked' : ''} 
-                                   onchange="updateRuleConfig(${rule.id}, 'hasHeaders', this.checked)">
-                            Sheet has header row
-                        </label>
-                    `;
-                default:
-                    return '';
-            }
-        }
+      <div class="tool" id="tool-split">
+        <p class="tool-note">Splitting works on one sheet and inserts new columns beside the original, so nothing else moves.</p>
+        <div class="field">
+          <label for="split-sheet">Sheet</label>
+          <select id="split-sheet" class="select"></select>
+        </div>
+        <div class="field">
+          <label for="split-column">Column number to split</label>
+          <input type="number" id="split-column" class="input" value="1" min="1">
+        </div>
+        <div class="field">
+          <label for="split-method">Split by</label>
+          <select id="split-method" class="select">
+            <option value="delimiter">A separator character</option>
+            <option value="regex">A regular expression</option>
+            <option value="fixed">Fixed character widths</option>
+          </select>
+        </div>
+        <div class="field" id="split-delimiter-field">
+          <label for="split-delimiter">Separator</label>
+          <input type="text" id="split-delimiter" class="input" value="," placeholder="For example , or ; or a space">
+        </div>
+        <div class="field hidden" id="split-pattern-field">
+          <label for="split-pattern">Regular expression</label>
+          <input type="text" id="split-pattern" class="input" placeholder="\s*[,;]\s*">
+        </div>
+        <div class="field hidden" id="split-widths-field">
+          <label for="split-widths">Widths, comma separated</label>
+          <input type="text" id="split-widths" class="input" placeholder="3,4,5">
+        </div>
+        <div class="field">
+          <label for="split-max">Most columns to create</label>
+          <input type="number" id="split-max" class="input" value="10" min="1" max="50">
+        </div>
+        <label class="check"><input type="checkbox" id="split-headers" checked> Row 1 is a header row</label>
+        <label class="check"><input type="checkbox" id="split-clear"> Clear the original column afterwards</label>
+      </div>
 
-        function toggleRule(ruleId, enabled) {
-            const rule = cleaningRules.find(r => r.id === ruleId);
-            if (rule) {
-                rule.enabled = enabled;
-                document.getElementById(`options-${ruleId}`).classList.toggle('active', enabled);
-            }
-        }
+      <div class="tool" id="tool-merge">
+        <div class="field">
+          <label for="merge-sheet">Sheet</label>
+          <select id="merge-sheet" class="select"></select>
+        </div>
+        <div class="field">
+          <label for="merge-columns">Column numbers to merge, in order</label>
+          <input type="text" id="merge-columns" class="input" placeholder="1,2,4">
+        </div>
+        <div class="field">
+          <label for="merge-separator">Join the values with</label>
+          <input type="text" id="merge-separator" class="input" value=" " placeholder="A space, comma, dash">
+        </div>
+        <div class="field">
+          <label for="merge-header">Header for the new column</label>
+          <input type="text" id="merge-header" class="input" placeholder="Leave empty to build one">
+        </div>
+        <label class="check"><input type="checkbox" id="merge-skip" checked> Skip blanks rather than leaving double separators</label>
+        <label class="check"><input type="checkbox" id="merge-headers" checked> Row 1 is a header row</label>
+        <label class="check"><input type="checkbox" id="merge-clear"> Clear the source columns afterwards</label>
+      </div>
 
-        function updateRuleType(ruleId, type) {
-            const rule = cleaningRules.find(r => r.id === ruleId);
-            if (rule) {
-                rule.type = type;
-                rule.config = {}; // Reset config
-                renderRules();
-            }
-        }
+      <div class="tool" id="tool-near">
+        <p class="tool-note">Finds values that are nearly, but not exactly, the same (&quot;Acme Ltd&quot; and &quot;Acme Limited&quot;) in one column and lists the pairs on a sheet called Near Duplicates. Nothing is deleted. Works on the selection or the active sheet, up to 2,000 filled rows.</p>
+        <div class="field">
+          <label for="near-column">Column to compare (1 = first column of the range)</label>
+          <input type="number" id="near-column" class="input" value="1" min="1">
+        </div>
+        <div class="field">
+          <label for="near-algorithm">Comparison</label>
+          <select id="near-algorithm" class="select"></select>
+        </div>
+        <div class="field">
+          <label for="near-threshold">Similarity needed (1-100)</label>
+          <input type="number" id="near-threshold" class="input" value="85" min="1" max="100">
+        </div>
+        <label class="check"><input type="checkbox" id="near-header" checked> Leave row 1 alone (header row)</label>
+        <div class="field">
+          <label for="compare-left">Not sure which comparison suits your data? Try two values</label>
+          <input type="text" id="compare-left" class="input" placeholder="Acme Ltd" aria-label="First value to compare">
+          <input type="text" id="compare-right" class="input" placeholder="Acme Limited" aria-label="Second value to compare" style="margin-top: 4px;">
+        </div>
+        <button type="button" id="compare-btn" class="btn btn-secondary act">Compare</button>
+        <div id="compare-result"></div>
+      </div>
 
-        function updateRuleName(ruleId, name) {
-            const rule = cleaningRules.find(r => r.id === ruleId);
-            if (rule) {
-                rule.name = name;
-            }
-        }
+      <div class="tool" id="tool-quality">
+        <p class="tool-note">Lists what cleaning cannot fix on a sheet called Data Issues: an email address with no @, a date that never existed, a negative quantity, an invisible space that breaks lookups. Nothing is changed. The column heading decides what a value should be.</p>
+        <label class="check"><input type="checkbox" id="quality-header" checked> Leave row 1 alone (header row)</label>
+      </div>
 
-        function updateRuleConfig(ruleId, key, value) {
-            const rule = cleaningRules.find(r => r.id === ruleId);
-            if (rule) {
-                rule.config[key] = value;
-            }
-        }
+      <div class="tool" id="tool-undo">
+        <p class="tool-note">Every change made from this tab stores the values it replaced. Undo writes those values back. Cell formatting, notes and validation rules are not stored, so they are left as they are.</p>
+        <div class="actions">
+          <button type="button" id="tool-undo-refresh" class="btn btn-secondary">Refresh list</button>
+          <button type="button" id="tool-undo-last" class="btn btn-primary">Undo last</button>
+        </div>
+        <button type="button" id="tool-undo-clear" class="btn btn-link act">Clear undo history</button>
+        <div id="tool-undo-list" class="tool-scroll"></div>
+      </div>
 
-        function removeRule(ruleId) {
-            cleaningRules = cleaningRules.filter(r => r.id !== ruleId);
-            renderRules();
-        }
+      <div class="actions" id="tool-actions">
+        <button type="button" id="tool-preview" class="btn btn-secondary">Preview</button>
+        <button type="button" id="tool-apply" class="btn btn-primary">Apply</button>
+      </div>
+      <div class="actions hidden" id="tool-report-actions">
+        <button type="button" id="tool-run-report" class="btn btn-primary">Write the report</button>
+      </div>
+      <div id="tool-status" aria-live="polite"></div>
+      <div id="tool-result"></div>
+    </div>
+  </section>
 
-        // Preview and Apply
-        function previewCleaning() {
-            if (cleaningRules.length === 0) {
-                showMessage('Please add at least one cleaning rule.', 'error');
-                return;
-            }
-            
-            const enabledRules = cleaningRules.filter(r => r.enabled);
-            if (enabledRules.length === 0) {
-                showMessage('Please enable at least one rule.', 'error');
-                return;
-            }
-            
-            document.getElementById('clean-loading').classList.remove('hidden');
-            
-            google.script.run
-                .withSuccessHandler(onPreviewComplete)
-                .withFailureHandler(onError)
-                .previewCleaning(enabledRules, 5);
-        }
+  <!-- Templates -->
+  <section id="tab-templates" class="tab-panel" role="tabpanel">
+    <div class="section-title">Built-in templates</div>
+    <div id="builtin-templates"><p class="empty">Loading…</p></div>
+    <div class="section-title">Saved in this spreadsheet</div>
+    <div id="saved-templates"><p class="empty">Loading…</p></div>
+    <div class="card">
+      <div class="card-title">Save the current rules as a template</div>
+      <div class="field">
+        <label for="template-name">Name</label>
+        <input type="text" id="template-name" class="input" maxlength="60" placeholder="e.g. Monthly export cleanup">
+      </div>
+      <div class="field">
+        <label for="template-description">Description (optional)</label>
+        <textarea id="template-description" class="textarea" maxlength="200" placeholder="What these rules are for"></textarea>
+      </div>
+      <button type="button" id="save-template-btn" class="btn btn-primary act">Save template</button>
+    </div>
+  </section>
 
-        function onPreviewComplete(result) {
-            document.getElementById('clean-loading').classList.add('hidden');
-            
-            if (result.success) {
-                renderPreview(result);
-                document.getElementById('preview-results').classList.remove('hidden');
-            } else {
-                showMessage('Preview failed: ' + result.error, 'error');
-            }
-        }
+  <!-- History -->
+  <section id="tab-history" class="tab-panel" role="tabpanel">
+    <div class="card">
+      <div class="card-title">Undo</div>
+      <div id="undo-text" class="muted">Nothing to undo.</div>
+      <div class="actions">
+        <button type="button" id="undo-btn" class="btn btn-primary act" data-off="true" disabled>Undo last cleaning</button>
+        <button type="button" id="delete-backups-btn" class="btn btn-danger act">Delete backups</button>
+      </div>
+    </div>
+    <div class="row-between">
+      <span class="section-title">Recent changes</span>
+      <button type="button" id="refresh-history-btn" class="btn btn-secondary act">Refresh</button>
+    </div>
+    <div id="history-list"><p class="empty">Loading…</p></div>
+    <button type="button" id="clear-history-btn" class="btn btn-link act">Clear history</button>
+  </section>
 
-        function renderPreview(result) {
-            const content = document.getElementById('preview-content');
-            
-            let html = '<div class="preview-step">';
-            html += '<div class="preview-title">Original Data (Sample)</div>';
-            html += createPreviewTable(result.originalData);
-            html += '</div>';
-            
-            result.steps.forEach(step => {
-                html += '<div class="preview-step">';
-                if (step.previewed === false) {
-                    // Say so rather than showing an unchanged table, which reads
-                    // as "this rule would do nothing".
-                    html += `<div class="preview-title">Not previewed: ${escapeHtml(step.ruleName)}</div>`;
-                    html += `<div style="font-size: 12px; color: #5f6368; line-height: 1.4;">${escapeHtml(step.note)}</div>`;
-                } else {
-                    html += `<div class="preview-title">After: ${escapeHtml(step.ruleName)}</div>`;
-                    html += createPreviewTable(step.after);
-                }
-                html += '</div>';
-            });
-            
-            content.innerHTML = html;
-        }
+  <footer class="footer">
+    <button type="button" id="settings-link" class="btn-link">Settings</button> ·
+    <button type="button" id="help-link" class="btn-link">Help</button>
+  </footer>
 
-        function createPreviewTable(data) {
-            if (!data || data.length === 0) return '<p>No data</p>';
-            
-            let html = '<table class="preview-table">';
-            
-            // Header
-            if (data.length > 0) {
-                html += '<tr>';
-                data[0].forEach(cell => {
-                    html += `<th>${escapeHtml(cell)}</th>`;
-                });
-                html += '</tr>';
-            }
-            
-            // Data rows (limit to 3)
-            data.slice(1, 4).forEach(row => {
-                html += '<tr>';
-                row.forEach(cell => {
-                    html += `<td>${escapeHtml(cell)}</td>`;
-                });
-                html += '</tr>';
-            });
-            
-            html += '</table>';
-            return html;
-        }
+  <script>
+    const RULE_TYPES = [
+      ['trimWhitespace', 'Trim whitespace'],
+      ['removeDuplicates', 'Remove duplicate rows'],
+      ['convertCase', 'Convert case'],
+      ['standardizeData', 'Standardize data'],
+      ['removeEmptyRowsColumns', 'Remove empty rows/columns']
+    ];
+    const CASE_TYPES = [['title', 'Title Case'], ['upper', 'UPPERCASE'], ['lower', 'lowercase'], ['sentence', 'Sentence case'], ['camel', 'camelCase'], ['pascal', 'PascalCase']];
+    const DATE_FORMATS = [['auto', 'Keep each column\'s format'], ['YYYY-MM-DD', '2024-06-15'], ['MM/DD/YYYY', '06/15/2024'], ['DD/MM/YYYY', '15/06/2024'], ['Month DD, YYYY', 'June 15, 2024'], ['DD Mon YYYY', '15 Jun 2024']];
+    const DATE_ORDERS = [['MDY', 'Month first (US)'], ['DMY', 'Day first']];
+    const DECIMAL_SEPARATORS = [['.', '1,234.56'], [',', '1.234,56']];
+    const DECIMAL_PLACES = [['', 'Keep'], ['0', '0'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']];
 
-        function applyCleaningRules() {
-            if (cleaningRules.length === 0) {
-                showMessage('Please add at least one cleaning rule.', 'error');
-                return;
-            }
-            
-            const enabledRules = cleaningRules.filter(r => r.enabled);
-            if (enabledRules.length === 0) {
-                showMessage('Please enable at least one rule.', 'error');
-                return;
-            }
-            
-            if (!confirm('This will modify your sheet data. Are you sure you want to continue?')) {
-                return;
-            }
-            
-            document.getElementById('clean-loading').classList.remove('hidden');
-            document.getElementById('apply-btn').disabled = true;
-            
-            google.script.run
-                .withSuccessHandler(onCleaningComplete)
-                .withFailureHandler(onError)
-                .applyCleaningRules(enabledRules);
-        }
+    const state = {
+      info: null,
+      hasHeaders: null,
+      settings: { autoBackup: true, confirmActions: true, logOperations: true, defaultSampleSize: 10 },
+      undo: null,
+      rules: [],
+      nextRuleId: 1,
+      builtinTemplates: [],
+      savedTemplates: [],
+      pendingConfirm: null,
+      busy: 0
+    };
 
-        function onCleaningComplete(result) {
-            document.getElementById('clean-loading').classList.add('hidden');
-            document.getElementById('apply-btn').disabled = false;
-            
-            if (result.success) {
-                showMessage(`Cleaning complete! Applied ${result.totalOperations} operations.`, 'success');
-                // Refresh analysis to show new state
-                if (document.getElementById('analyze-tab').classList.contains('active')) {
-                    analyzeSheet();
-                }
-            } else {
-                showMessage('Cleaning failed: ' + result.error, 'error');
-            }
-        }
+    function byId(id) {
+      return document.getElementById(id);
+    }
 
-        // Templates
-        function loadTemplates() {
-            google.script.run
-                .withSuccessHandler(onPredefinedTemplatesLoaded)
-                .withFailureHandler(onError)
-                .getPredefinedTemplates();
-                
-            google.script.run
-                .withSuccessHandler(onUserTemplatesLoaded)
-                .withFailureHandler(onError)
-                .getCleaningTemplates();
-        }
+    function escapeHtml(value) {
+      return String(value === null || value === undefined ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
-        function onPredefinedTemplatesLoaded(templates) {
-            const container = document.getElementById('predefined-templates');
-            container.innerHTML = templates.map(template => `
-                <div class="template-item" onclick="applyTemplate(${escapeHtml(JSON.stringify(template))})">
-                    <div class="template-name">${escapeHtml(template.name)}</div>
-                    <div class="template-desc">${escapeHtml(template.description)}</div>
-                </div>
-            `).join('');
-        }
+    function errorText(error) {
+      return error && error.message ? error.message : String(error);
+    }
 
-        function onUserTemplatesLoaded(templates) {
-            const container = document.getElementById('user-templates');
-            if (templates.length === 0) {
-                container.innerHTML = '<p style="color: #5f6368; font-style: italic;">No saved templates.</p>';
-                return;
-            }
-            
-            container.innerHTML = templates.map(template => `
-                <div class="template-item" style="position: relative;">
-                    <div onclick="applyUserTemplate('${escapeHtml(template.id)}')">
-                        <div class="template-name">${escapeHtml(template.name)}</div>
-                        <div class="template-desc">${escapeHtml(template.description)}</div>
-                        <div style="font-size: 11px; color: #9aa0a6; margin-top: 4px;">
-                            Created: ${new Date(template.created).toLocaleDateString()}
-                        </div>
-                    </div>
-                    <button class="btn btn-danger" onclick="deleteTemplate('${escapeHtml(template.id)}')"
-                            style="position: absolute; top: 8px; right: 8px; padding: 2px 6px;">
-                        <i class="material-icons" style="font-size: 14px;">delete</i>
-                    </button>
-                </div>
-            `).join('');
-        }
+    function showMessage(text, type) {
+      byId('status').innerHTML = text ? '<div class="message ' + escapeHtml(type || 'info') + '">' + escapeHtml(text) + '</div>' : '';
+    }
 
-        function applyTemplate(template) {
-            cleaningRules = template.rules.map((rule, index) => ({
-                ...rule,
-                id: Date.now() + index
-            }));
-            ruleCounter = cleaningRules.length;
-            renderRules();
-            switchTab('clean');
-            showMessage(`Applied template: ${template.name}`, 'success');
-        }
+    function setBusy(delta) {
+      state.busy = Math.max(0, state.busy + delta);
+      const busy = state.busy > 0;
+      byId('busy').classList.toggle('hidden', !busy);
+      document.querySelectorAll('.act').forEach(function (el) {
+        el.disabled = busy || el.dataset.off === 'true';
+      });
+    }
 
-        function applyUserTemplate(templateId) {
-            // Implementation for applying user template
-            showMessage('Applied user template', 'success');
-        }
-
-        function saveCurrentTemplate() {
-            if (cleaningRules.length === 0) {
-                showMessage('No rules to save as template.', 'error');
-                return;
-            }
-            
-            document.getElementById('save-template-modal').classList.remove('hidden');
-        }
-
-        function closeSaveTemplateModal() {
-            document.getElementById('save-template-modal').classList.add('hidden');
-            document.getElementById('template-name').value = '';
-            document.getElementById('template-description').value = '';
-        }
-
-        function saveTemplate() {
-            const name = document.getElementById('template-name').value.trim();
-            const description = document.getElementById('template-description').value.trim();
-            
-            if (!name) {
-                showMessage('Please enter a template name.', 'error');
-                return;
-            }
-            
-            const template = {
-                name: name,
-                description: description,
-                rules: cleaningRules
-            };
-            
-            google.script.run
-                .withSuccessHandler((result) => {
-                    if (result.success) {
-                        showMessage('Template saved successfully!', 'success');
-                        closeSaveTemplateModal();
-                        loadTemplates();
-                    } else {
-                        showMessage('Failed to save template: ' + result.error, 'error');
-                    }
-                })
-                .withFailureHandler(onError)
-                .saveCleaningTemplate(template);
-        }
-
-        function deleteTemplate(templateId) {
-            if (!confirm('Are you sure you want to delete this template?')) return;
-            
-            google.script.run
-                .withSuccessHandler((result) => {
-                    if (result.success) {
-                        showMessage('Template deleted successfully!', 'success');
-                        loadTemplates();
-                    } else {
-                        showMessage('Failed to delete template: ' + result.error, 'error');
-                    }
-                })
-                .withFailureHandler(onError)
-                .deleteCleaningTemplate(templateId);
-        }
-
-        // History
-        function loadHistory() {
-            google.script.run
-                .withSuccessHandler(onHistoryLoaded)
-                .withFailureHandler(onError)
-                .getCleaningLogs();
-        }
-
-        function onHistoryLoaded(logs) {
-            const container = document.getElementById('history-logs');
-            if (logs.length === 0) {
-                container.innerHTML = '<p style="color: #5f6368; font-style: italic;">No cleaning history found.</p>';
-                return;
-            }
-            
-            container.innerHTML = logs.map(log => `
-                <div class="log-item">
-                    <div class="log-header">
-                        <div class="log-operation">${escapeHtml(log.operation)}</div>
-                        <div class="log-timestamp">${new Date(log.timestamp).toLocaleString()}</div>
-                    </div>
-                    <div class="log-details">
-                        Sheet: ${escapeHtml(log.sheetName)} • ${escapeHtml(log.details)}
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        // Utility Functions
-        function showMessage(message, type) {
-            const statusDiv = document.getElementById('status-message');
-            statusDiv.innerHTML = `<div class="${type}">${escapeHtml(message)}</div>`;
-            setTimeout(() => {
-                statusDiv.innerHTML = '';
-            }, 5000);
-        }
-
-        function onError(error) {
-            console.error('Error:', error);
-            showMessage('An error occurred: ' + error.toString(), 'error');
-            
-            // Hide any loading indicators
-            document.querySelectorAll('.loading').forEach(el => el.classList.add('hidden'));
-            document.querySelectorAll('.btn').forEach(btn => btn.disabled = false);
-        }
-
-        // Initialize
-        document.addEventListener('DOMContentLoaded', function() {
-            renderRules();
-            analyzeSheet(); // Auto-analyze on load
+    /** google.script.run with a busy indicator and an error message on failure. */
+    function server(onSuccess, onFailure) {
+      setBusy(1);
+      return google.script.run
+        .withSuccessHandler(function (result) {
+          setBusy(-1);
+          onSuccess(result);
+        })
+        .withFailureHandler(function (error) {
+          setBusy(-1);
+          if (onFailure) onFailure(error);
+          else showMessage(errorText(error), 'error');
         });
-    </script>
+    }
 
-    <script>
-        // Scope / preview / undo panel. Every server value rendered here goes
-        // through the page's escapeHtml helper before it reaches innerHTML.
-        var dopsLocale = null;
-        var dopsSheets = [];
+    function options(list, selected) {
+      return list.map(function (item) {
+        return '<option value="' + escapeHtml(item[0]) + '"' + (String(item[0]) === String(selected) ? ' selected' : '') + '>' + escapeHtml(item[1]) + '</option>';
+      }).join('');
+    }
 
-        function dopsInit() {
-            google.script.run.withSuccessHandler(dopsOnLocale).withFailureHandler(dopsOnError).getLocaleOptions();
-            google.script.run.withSuccessHandler(dopsOnScopeOptions).withFailureHandler(dopsOnError).getScopeOptions();
-            dopsSwitchTool();
+    function labelFor(list, value) {
+      const found = list.filter(function (item) { return item[0] === value; })[0];
+      return found ? found[1] : value;
+    }
+
+    function plural(count, word) {
+      return count + ' ' + word + (count === 1 ? '' : 's');
+    }
+
+    // ----- Tabs -----
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab').forEach(function (tab) {
+        const active = tab.dataset.tab === name;
+        tab.classList.toggle('active', active);
+        tab.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      document.querySelectorAll('.tab-panel').forEach(function (panel) {
+        panel.classList.toggle('active', panel.id === 'tab-' + name);
+      });
+      if (name === 'clean') renderRules();
+      if (name === 'templates') loadTemplates();
+      if (name === 'history') loadHistory();
+      if (name === 'tools') toolRefreshScope();
+    }
+
+    // ----- Analyze -----
+
+    function currentOptions() {
+      const opts = {};
+      if (state.hasHeaders !== null) opts.hasHeaders = state.hasHeaders;
+      if (state.info) opts.forSheet = state.info.sheetName;
+      return opts;
+    }
+
+    function analyzeSheet() {
+      byId('analysis-loading').classList.remove('hidden');
+      server(function (info) {
+        byId('analysis-loading').classList.add('hidden');
+        renderAnalysis(info);
+      }, function (error) {
+        byId('analysis-loading').classList.add('hidden');
+        state.info = null;
+        byId('analysis').classList.add('hidden');
+        byId('sheet-label').textContent = 'Data cleaning & standardization';
+        const empty = byId('analysis-empty');
+        empty.textContent = errorText(error);
+        empty.classList.remove('hidden');
+      }).getSheetInfo(currentOptions());
+    }
+
+    function renderAnalysis(info) {
+      state.info = info;
+      state.hasHeaders = info.hasHeaders;
+      byId('analysis-empty').classList.add('hidden');
+      byId('analysis').classList.remove('hidden');
+      byId('sheet-label').textContent = 'Sheet: ' + info.sheetName;
+      byId('stat-rows').textContent = info.dataRows;
+      byId('stat-cols').textContent = info.numCols;
+      byId('has-headers').checked = info.hasHeaders;
+      const issues = info.issues;
+      const items = [
+        ['Duplicate rows', issues.duplicates, 'Rows that repeat an earlier row (ignoring capitalization and extra spaces).'],
+        ['Empty rows', issues.emptyRows, 'Rows with no data between your data rows.'],
+        ['Extra spaces', issues.whitespaceIssues, 'Text with spaces at the start or end, repeated spaces or invisible characters.'],
+        ['Inconsistent case', issues.caseInconsistencies, 'The same text written with different capitalization, like "Sales" and "SALES".'],
+        ['Numbers as text', issues.numbersAsText, 'Numbers stored as text in number columns, so they do not add up.'],
+        ['Dates as text', issues.datesAsText, 'Dates stored as text in date columns, so they do not sort as dates.'],
+        ['Empty columns', issues.emptyColumns, 'Columns with no data at all.'],
+        ['Blank cells', issues.emptyCells, 'Empty cells inside your data (shown for information).']
+      ];
+      byId('stat-issues').textContent = issues.duplicates + issues.emptyRows + issues.whitespaceIssues + issues.caseInconsistencies +
+        issues.numbersAsText + issues.datesAsText + issues.emptyColumns;
+      byId('issue-grid').innerHTML = items.map(function (item) {
+        return '<div class="issue" title="' + escapeHtml(item[2]) + '"><span>' + escapeHtml(item[0]) + '</span>' +
+          '<span class="count' + (item[1] ? '' : ' zero') + '">' + escapeHtml(item[1]) + '</span></div>';
+      }).join('');
+      byId('columns-table').innerHTML = '<tr><th>Column</th><th>Looks like</th><th>Blank</th></tr>' + info.columns.map(function (column) {
+        return '<tr><td>' + escapeHtml(column.letter + ' · ' + column.name) + '</td><td>' + escapeHtml(column.typeLabel) + '</td><td>' + escapeHtml(column.blanks) + '</td></tr>';
+      }).join('');
+      const notes = [];
+      if (info.formulaCells) notes.push(plural(info.formulaCells, 'cell') + ' with formulas will never be changed.');
+      if (info.arrayCells) notes.push(plural(info.arrayCells, 'cell') + ' next to array formulas are left as they are.');
+      byId('formula-note').textContent = notes.join(' ');
+      renderUndo(info.undo);
+      if (byId('tab-clean').classList.contains('active')) renderRules();
+    }
+
+    // ----- Running rules -----
+
+    function makeRule(type, name, config, enabled) {
+      return { id: state.nextRuleId++, type: type, name: name || labelFor(RULE_TYPES, type), enabled: enabled !== false, config: clientConfig(type, config) };
+    }
+
+    function defaultConfig(type) {
+      const defaults = state.info ? state.info.defaults : { dateOrder: 'MDY', decimalSeparator: '.' };
+      if (type === 'trimWhitespace') return { trimEnds: true, collapseSpaces: true, removeInvisible: true };
+      if (type === 'removeDuplicates') return { ignoreCase: true, ignoreSpaces: true };
+      if (type === 'convertCase') return { caseType: 'title' };
+      if (type === 'standardizeData') {
+        return {
+          standardizePhones: true,
+          standardizeEmails: true,
+          standardizeNumbers: true,
+          standardizeDates: true,
+          dateFormat: 'auto',
+          dateOrder: defaults.dateOrder,
+          decimalSeparator: defaults.decimalSeparator,
+          decimalPlaces: ''
+        };
+      }
+      return { removeEmptyRows: true, removeEmptyColumns: true };
+    }
+
+    /** Fills in missing options (and reads older template settings) for the rule editor. */
+    function clientConfig(type, config) {
+      const source = config || {};
+      const out = defaultConfig(type);
+      if (type === 'trimWhitespace') {
+        const known = ['trimAll', 'trimLeading', 'trimTrailing', 'trimInternal', 'trimEnds', 'collapseSpaces', 'removeInvisible'].some(function (key) {
+          return source[key] !== undefined;
+        });
+        if (known) {
+          out.trimEnds = source.trimAll === true || source.trimEnds === true || source.trimLeading === true || source.trimTrailing === true;
+          out.collapseSpaces = source.trimAll === true || source.collapseSpaces === true || source.trimInternal === true;
+          out.removeInvisible = source.trimAll === true || source.removeInvisible === true;
         }
-
-        function dopsFill(id, items, valueKey, labelKey) {
-            var select = document.getElementById(id);
-            if (!select) return;
-            var html = '';
-            for (var i = 0; i < items.length; i++) {
-                html += '<option value="' + escapeHtml(items[i][valueKey]) + '">' + escapeHtml(items[i][labelKey]) + '</option>';
-            }
-            select.innerHTML = html;
+      } else if (type === 'removeDuplicates') {
+        out.ignoreCase = source.ignoreCase !== false;
+        out.ignoreSpaces = source.ignoreSpaces !== false;
+      } else if (type === 'convertCase') {
+        if (source.caseType) out.caseType = source.caseType;
+      } else if (type === 'standardizeData') {
+        if (config) {
+          ['standardizePhones', 'standardizeEmails', 'standardizeNumbers', 'standardizeDates'].forEach(function (key) {
+            out[key] = source[key] === true;
+          });
         }
+        if (source.dateFormat) out.dateFormat = source.dateFormat;
+        if (source.dateOrder) out.dateOrder = source.dateOrder;
+        if (source.decimalSeparator) out.decimalSeparator = source.decimalSeparator;
+        if (source.decimalPlaces !== undefined && source.decimalPlaces !== null) out.decimalPlaces = String(source.decimalPlaces);
+      } else if (source.removeEmptyRows !== undefined || source.removeEmptyColumns !== undefined) {
+        out.removeEmptyRows = source.removeEmptyRows === true;
+        out.removeEmptyColumns = source.removeEmptyColumns === true;
+      }
+      if (Array.isArray(source.columns) && source.columns.length) out.columns = source.columns.map(String);
+      return out;
+    }
 
-        function dopsOnLocale(result) {
-            if (!result || !result.success) return;
-            dopsLocale = result;
-            dopsFill('dopsCaseTarget', result.caseTargets, 'id', 'label');
-            dopsFill('dopsDateOrder', result.dateOrders, 'id', 'label');
-            dopsFill('dopsDateOutput', result.dateOutputs, 'id', 'label');
-            dopsFill('dopsNumInDecimal', result.decimalSeparators, 'id', 'label');
-            dopsFill('dopsNumOutDecimal', result.decimalSeparators, 'id', 'label');
-            dopsFill('dopsNumInGroup', result.groupSeparators, 'id', 'label');
-            dopsFill('dopsNumOutGroup', result.groupSeparators, 'id', 'label');
-            dopsDateOrderHelp();
+    function quickClean(kind) {
+      if (kind === 'duplicates') runRules([makeRule('removeDuplicates', 'Remove duplicate rows')], 'Remove duplicate rows');
+      else if (kind === 'whitespace') runRules([makeRule('trimWhitespace', 'Trim whitespace')], 'Trim whitespace');
+      else if (kind === 'case') runRules([makeRule('convertCase', 'Title Case')], 'Fix case (Title Case)', 'To change only some columns, add a Convert case rule in the Clean tab.');
+      else if (kind === 'empty') runRules([makeRule('removeEmptyRowsColumns', 'Remove empty rows and columns')], 'Remove empty rows and columns');
+      else {
+        runRules([makeRule('standardizeData', 'Numbers and dates stored as text', { standardizeNumbers: true, standardizeDates: true, dateFormat: 'auto' })],
+          'Convert text to numbers and dates');
+      }
+    }
+
+    function forServer(rules) {
+      return rules.map(function (rule) {
+        return { type: rule.type, name: rule.name, enabled: rule.enabled, config: rule.config };
+      });
+    }
+
+    /** Previews the rules, asks for confirmation (when turned on in Settings), then applies them. */
+    function runRules(rules, title, note) {
+      hideConfirm();
+      const payload = forServer(rules);
+      showMessage('Checking what will change…', 'info');
+      server(function (preview) {
+        showMessage('', '');
+        if (!preview.totals.anyChange) {
+          showMessage(preview.message, 'info');
+          return;
         }
-
-        function dopsDateOrderHelp() {
-            var note = document.getElementById('dopsDateOrderNote');
-            var picker = document.getElementById('dopsDateOrder');
-            if (!note || !picker || !dopsLocale) return;
-            var chosen = picker.value;
-            var text = '';
-            for (var i = 0; i < dopsLocale.dateOrders.length; i++) {
-                if (dopsLocale.dateOrders[i].id === chosen) text = dopsLocale.dateOrders[i].help;
-            }
-            note.innerHTML = escapeHtml(text);
+        state.settings.confirmActions = preview.settings.confirmActions;
+        state.settings.autoBackup = preview.settings.autoBackup;
+        if (!preview.settings.confirmActions) {
+          applyRules(payload, preview.sheetName);
+          return;
         }
+        const safety = preview.settings.autoBackup ?
+          'A backup copy is saved first, so you can undo this in the History tab.' :
+          'Backups are turned off in Settings, so only File > Version history can revert this.';
+        askConfirm({
+          title: title,
+          text: preview.message + ' ' + safety + (note ? ' ' + note : ''),
+          details: previewHtml(preview, 3),
+          okLabel: 'Apply'
+        }, function () {
+          applyRules(payload, preview.sheetName);
+        });
+      }).previewCleaning(payload, null, currentOptions());
+    }
 
-        function dopsOnScopeOptions(result) {
-            if (!result) return;
-            dopsSheets = result.sheets || [];
-            var html = '';
-            for (var i = 0; i < dopsSheets.length; i++) {
-                html += '<option value="' + escapeHtml(dopsSheets[i].name) + '">' + escapeHtml(dopsSheets[i].name) + '</option>';
-            }
-            var splitPicker = document.getElementById('dopsSplitSheet');
-            var mergePicker = document.getElementById('dopsMergeSheet');
-            if (splitPicker) splitPicker.innerHTML = html;
-            if (mergePicker) mergePicker.innerHTML = html;
-            if (result.selection && splitPicker) splitPicker.value = result.selection.sheetName;
-            if (result.selection && mergePicker) mergePicker.value = result.selection.sheetName;
-            dopsRefreshScope();
+    function applyRules(payload, sheetName) {
+      const opts = currentOptions();
+      opts.requireSheet = sheetName;
+      showMessage('Cleaning…', 'info');
+      server(function (result) {
+        showMessage(result.message, result.changed ? 'success' : 'info');
+        byId('preview').classList.add('hidden');
+        if (result.undo) renderUndo(result.undo);
+        analyzeSheet();
+        if (byId('tab-history').classList.contains('active')) loadHistory();
+      }).applyCleaningRules(payload, opts);
+    }
+
+    function visible(text) {
+      return escapeHtml(text).replace(/^ +| +$/g, function (spaces) {
+        return '<span class="space">' + new Array(spaces.length + 1).join('·') + '</span>';
+      });
+    }
+
+    function valueHtml(text) {
+      return text === '' ? '<span class="muted">(blank)</span>' : '<code class="value">' + visible(text) + '</code>';
+    }
+
+    function previewHtml(preview, limit) {
+      return preview.results.map(function (result, index) {
+        const examples = limit ? result.examples.slice(0, limit) : result.examples;
+        let html = '<div class="preview-rule"><div class="preview-title">' + escapeHtml((index + 1) + '. ' + result.name) + '</div>' +
+          '<div class="muted">' + escapeHtml(result.summary) + '</div>';
+        if (examples.length) {
+          html += '<table class="data examples"><tr><th>Cell</th><th>Before</th><th>After</th></tr>' + examples.map(function (example) {
+            return '<tr><td>' + escapeHtml(example.cell) + '</td><td>' + valueHtml(example.before) + '</td><td>' + valueHtml(example.after) + '</td></tr>';
+          }).join('') + '</table>';
         }
+        result.notes.forEach(function (text) {
+          html += '<p class="hint">' + escapeHtml(text) + '</p>';
+        });
+        return html + '</div>';
+      }).join('');
+    }
 
-        function dopsScope() {
-            var picker = document.getElementById('dopsScope');
-            return { mode: picker ? picker.value : 'sheet' };
+    // ----- Clean tab: rule editor -----
+
+    function findRule(id) {
+      return state.rules.filter(function (rule) { return String(rule.id) === String(id); })[0];
+    }
+
+    function addRule() {
+      state.rules.push(makeRule('trimWhitespace'));
+      renderRules();
+    }
+
+    function renderRules() {
+      const box = byId('rules');
+      if (!state.rules.length) {
+        box.innerHTML = '<p class="empty">No rules yet. Click "Add rule" or choose a template.</p>';
+        return;
+      }
+      box.innerHTML = state.rules.map(ruleHtml).join('');
+    }
+
+    function check(field, label, checked) {
+      return '<label class="check"><input type="checkbox" data-field="config.' + field + '"' + (checked ? ' checked' : '') + '> ' + escapeHtml(label) + '</label>';
+    }
+
+    function selectField(field, label, list, value) {
+      return '<label class="label">' + escapeHtml(label) + '<select class="select" data-field="config.' + field + '">' + options(list, value) + '</select></label>';
+    }
+
+    function ruleOptionsHtml(rule) {
+      const c = rule.config;
+      if (rule.type === 'trimWhitespace') {
+        return check('trimEnds', 'Spaces at the start and end', c.trimEnds) +
+          check('collapseSpaces', 'Repeated spaces inside text', c.collapseSpaces) +
+          check('removeInvisible', 'Invisible characters (non-breaking and zero-width spaces)', c.removeInvisible);
+      }
+      if (rule.type === 'removeDuplicates') {
+        return check('ignoreCase', 'Ignore differences in capitalization', c.ignoreCase) +
+          check('ignoreSpaces', 'Ignore extra spaces', c.ignoreSpaces) +
+          '<p class="hint">The first row of each group of duplicates is kept.</p>';
+      }
+      if (rule.type === 'convertCase') {
+        return selectField('caseType', 'Change text to', CASE_TYPES, c.caseType) +
+          '<p class="hint">Email addresses and links are left as they are.</p>';
+      }
+      if (rule.type === 'standardizeData') {
+        return check('standardizePhones', 'Phone numbers → (555) 123-4567', c.standardizePhones) +
+          check('standardizeEmails', 'Email addresses → lowercase', c.standardizeEmails) +
+          check('standardizeNumbers', 'Numbers stored as text → numbers', c.standardizeNumbers) +
+          check('standardizeDates', 'Dates stored as text → dates', c.standardizeDates) +
+          '<div class="option-grid">' +
+          selectField('dateFormat', 'Date format', DATE_FORMATS, c.dateFormat) +
+          selectField('dateOrder', 'Dates like 03/04/2024', DATE_ORDERS, c.dateOrder) +
+          selectField('decimalSeparator', 'Decimal separator', DECIMAL_SEPARATORS, c.decimalSeparator) +
+          selectField('decimalPlaces', 'Decimal places', DECIMAL_PLACES, c.decimalPlaces) +
+          '</div>' +
+          '<p class="hint">With all columns, only columns that look like phone numbers, numbers or dates change. Values with leading zeros (ZIP codes, IDs) stay text.</p>';
+      }
+      return check('removeEmptyRows', 'Empty rows', c.removeEmptyRows) + check('removeEmptyColumns', 'Empty columns', c.removeEmptyColumns);
+    }
+
+    function columnsSummary(rule) {
+      const chosen = rule.config.columns || [];
+      const label = rule.type === 'removeDuplicates' ? 'Compare' : 'Columns';
+      const all = rule.type === 'standardizeData' ? 'all (detected automatically)' : 'all';
+      return label + ': ' + (chosen.length ? chosen.join(', ') : all);
+    }
+
+    function columnsPickerHtml(rule) {
+      if (rule.type === 'removeEmptyRowsColumns') return '';
+      const columns = state.info ? state.info.columns : [];
+      const chosen = rule.config.columns || [];
+      if (!columns.length) return '<p class="hint">' + escapeHtml(columnsSummary(rule)) + '</p>';
+      return '<details class="columns"><summary>' + escapeHtml(columnsSummary(rule)) + '</summary>' +
+        columns.map(function (column) {
+          return '<label class="check"><input type="checkbox" data-column="' + escapeHtml(column.key) + '"' + (chosen.indexOf(column.key) >= 0 ? ' checked' : '') + '> ' +
+            escapeHtml(column.letter + ' · ' + column.name) + '</label>';
+        }).join('') +
+        '<p class="hint">Leave all unticked to use every column.</p></details>';
+    }
+
+    function ruleHtml(rule, index) {
+      return '<div class="rule-card' + (rule.enabled ? '' : ' off') + '" data-rule="' + escapeHtml(rule.id) + '">' +
+        '<div class="rule-head">' +
+        '<label class="check" title="Turn this rule on or off"><input type="checkbox" data-field="enabled"' + (rule.enabled ? ' checked' : '') + '> ' + (index + 1) + '.</label>' +
+        '<select class="select" data-field="type" aria-label="Rule type">' + options(RULE_TYPES, rule.type) + '</select>' +
+        '<button type="button" class="icon-btn" data-action="remove-rule" title="Remove this rule" aria-label="Remove this rule">✕</button>' +
+        '</div>' +
+        '<input type="text" class="input rule-name" data-field="name" maxlength="60" value="' + escapeHtml(rule.name) + '" aria-label="Rule name">' +
+        '<div class="rule-options">' + ruleOptionsHtml(rule) + '</div>' +
+        columnsPickerHtml(rule) +
+        '</div>';
+    }
+
+    function onRuleChange(event) {
+      const el = event.target;
+      const card = el.closest('[data-rule]');
+      const rule = card && findRule(card.dataset.rule);
+      if (!rule) return;
+      if (el.dataset.column !== undefined) {
+        const columns = (rule.config.columns || []).filter(function (key) { return key !== el.dataset.column; });
+        if (el.checked) columns.push(el.dataset.column);
+        rule.config.columns = columns;
+        const summary = card.querySelector('details.columns summary');
+        if (summary) summary.textContent = columnsSummary(rule);
+        return;
+      }
+      const field = el.dataset.field;
+      if (field === 'enabled') {
+        rule.enabled = el.checked;
+        card.classList.toggle('off', !el.checked);
+      } else if (field === 'type') {
+        if (rule.name === labelFor(RULE_TYPES, rule.type)) rule.name = labelFor(RULE_TYPES, el.value);
+        rule.type = el.value;
+        rule.config = defaultConfig(el.value);
+        renderRules();
+      } else if (field === 'name') {
+        rule.name = el.value;
+      } else if (field && field.indexOf('config.') === 0) {
+        rule.config[field.slice(7)] = el.type === 'checkbox' ? el.checked : el.value;
+      }
+    }
+
+    function onRuleClick(event) {
+      const button = event.target.closest('[data-action="remove-rule"]');
+      if (!button) return;
+      const card = button.closest('[data-rule]');
+      state.rules = state.rules.filter(function (rule) { return String(rule.id) !== card.dataset.rule; });
+      renderRules();
+    }
+
+    function selectedRules() {
+      if (!state.rules.length) {
+        showMessage('Add at least one rule first.', 'error');
+        return null;
+      }
+      if (!state.rules.some(function (rule) { return rule.enabled; })) {
+        showMessage('Turn on at least one rule.', 'error');
+        return null;
+      }
+      return state.rules;
+    }
+
+    function previewRules() {
+      const rules = selectedRules();
+      if (!rules) return;
+      showMessage('', '');
+      server(function (preview) {
+        const box = byId('preview');
+        box.innerHTML = '<div class="message ' + (preview.totals.anyChange ? 'info' : 'success') + '">' + escapeHtml(preview.message) + '</div>' + previewHtml(preview, 0);
+        box.classList.remove('hidden');
+      }).previewCleaning(forServer(rules), null, currentOptions());
+    }
+
+    function applyFromCleanTab() {
+      const rules = selectedRules();
+      if (rules) runRules(rules, 'Apply cleaning rules');
+    }
+
+    // ----- Templates -----
+
+    function loadTemplates() {
+      server(function (list) {
+        state.builtinTemplates = list;
+        renderTemplateList('builtin-templates', list, false);
+      }).getPredefinedTemplates();
+      server(function (list) {
+        state.savedTemplates = list;
+        renderTemplateList('saved-templates', list, true);
+      }).getCleaningTemplates();
+    }
+
+    function renderTemplateList(id, list, saved) {
+      const box = byId(id);
+      if (!list.length) {
+        box.innerHTML = '<p class="empty">' + (saved ? 'No saved templates yet.' : 'No templates.') + '</p>';
+        return;
+      }
+      box.innerHTML = list.map(function (template) {
+        return '<div class="template"><div class="template-name">' + escapeHtml(template.name) + '</div>' +
+          (template.description ? '<div class="template-desc">' + escapeHtml(template.description) + '</div>' : '') +
+          '<div class="template-rules">' + escapeHtml(template.rules.map(function (rule) { return rule.name; }).join(' · ')) + '</div>' +
+          (template.createdLabel ? '<div class="template-meta">Saved ' + escapeHtml(template.createdLabel) + '</div>' : '') +
+          '<div class="actions">' +
+          '<button type="button" class="btn btn-secondary act" data-action="use-template" data-kind="' + (saved ? 'saved' : 'builtin') + '" data-id="' + escapeHtml(template.id) + '">Use</button>' +
+          (saved ? '<button type="button" class="btn btn-danger act" data-action="delete-template" data-id="' + escapeHtml(template.id) + '">Delete</button>' : '') +
+          '</div></div>';
+      }).join('');
+    }
+
+    function useTemplate(kind, id) {
+      const list = kind === 'saved' ? state.savedTemplates : state.builtinTemplates;
+      const template = list.filter(function (item) { return item.id === id; })[0];
+      if (!template) return;
+      state.rules = template.rules.map(function (rule) {
+        return makeRule(rule.type, rule.name, rule.config, rule.enabled);
+      });
+      switchTab('clean');
+      showMessage('Loaded "' + template.name + '". Preview the changes, then apply them.', 'success');
+    }
+
+    function saveTemplate() {
+      const name = byId('template-name').value.trim();
+      if (!name) {
+        showMessage('Enter a name for the template.', 'error');
+        return;
+      }
+      const rules = selectedRules();
+      if (!rules) return;
+      server(function (result) {
+        showMessage(result.message, 'success');
+        byId('template-name').value = '';
+        byId('template-description').value = '';
+        loadTemplates();
+      }).saveCleaningTemplate({ name: name, description: byId('template-description').value.trim(), rules: forServer(rules) });
+    }
+
+    function deleteTemplate(id) {
+      const template = state.savedTemplates.filter(function (item) { return item.id === id; })[0];
+      askConfirm({ title: 'Delete template', text: 'Delete the template "' + (template ? template.name : '') + '"?', okLabel: 'Delete', danger: true }, function () {
+        server(function (result) {
+          showMessage(result.message, 'success');
+          loadTemplates();
+        }).deleteCleaningTemplate(id);
+      });
+    }
+
+    function onTemplateClick(event) {
+      const button = event.target.closest('[data-action]');
+      if (!button) return;
+      if (button.dataset.action === 'use-template') useTemplate(button.dataset.kind, button.dataset.id);
+      if (button.dataset.action === 'delete-template') deleteTemplate(button.dataset.id);
+    }
+
+    // ----- History and undo -----
+
+    function loadHistory() {
+      server(function (settings) {
+        state.settings = settings;
+        renderUndo(state.undo);
+      }).getSettings();
+      server(renderHistory).getCleaningLogs();
+      server(renderUndo).getUndoInfo();
+    }
+
+    function renderHistory(logs) {
+      const box = byId('history-list');
+      if (!logs.length) {
+        box.innerHTML = '<p class="empty">No changes recorded yet.</p>';
+        return;
+      }
+      box.innerHTML = logs.map(function (log) {
+        return '<div class="log"><div class="log-head"><span class="log-op">' + escapeHtml(log.operation) + '</span>' +
+          '<span class="muted">' + escapeHtml(log.timeLabel) + '</span></div>' +
+          '<div class="muted">' + escapeHtml(log.sheetName) + ' · ' + escapeHtml(log.details) + '</div></div>';
+      }).join('');
+    }
+
+    function renderUndo(info) {
+      state.undo = info || null;
+      const button = byId('undo-btn');
+      if (info && info.available) {
+        byId('undo-text').textContent = 'Last change: "' + info.operation + '" on "' + info.sheetName + '" (' + info.timeLabel + '). ' +
+          plural(info.count, 'change') + ' can be undone.';
+        button.dataset.off = 'false';
+      } else {
+        byId('undo-text').textContent = 'Nothing to undo. ' + (state.settings.autoBackup ?
+          'CleanSheet saves a backup before each change.' : 'Backups are turned off in Settings.');
+        button.dataset.off = 'true';
+      }
+      button.disabled = state.busy > 0 || button.dataset.off === 'true';
+    }
+
+    function undoLast() {
+      const info = state.undo;
+      if (!info || !info.available) {
+        showMessage('There is nothing to undo.', 'info');
+        return;
+      }
+      askConfirm({
+        title: 'Undo last cleaning',
+        text: info.kind === 'snapshot' ?
+          'Put back the values that "' + info.operation + '" replaced (' + info.sheetName + ', ' + info.timeLabel + ')? Cell formatting is not restored, and edits made to those cells since then are replaced.' :
+          'Restore "' + info.sheetName + '" to how it was before "' + info.operation + '" (' + info.timeLabel + ')? Changes made to that sheet since then will be replaced.',
+        okLabel: 'Undo'
+      }, function () {
+        server(function (result) {
+          showMessage(result.message, 'success');
+          renderUndo(result.undo);
+          loadHistory();
+          analyzeSheet();
+        }).undoLastCleaning();
+      });
+    }
+
+    function deleteBackups() {
+      askConfirm({
+        title: 'Delete backups',
+        text: 'Delete all backup copies CleanSheet saved in this spreadsheet? You will not be able to undo earlier cleanings.',
+        okLabel: 'Delete backups',
+        danger: true
+      }, function () {
+        server(function (result) {
+          showMessage(result.message, 'success');
+          renderUndo(result.undo);
+        }).deleteAllBackups();
+      });
+    }
+
+    function clearHistory() {
+      askConfirm({ title: 'Clear history', text: 'Clear the list of recent changes? Backups are kept.', okLabel: 'Clear history', danger: true }, function () {
+        server(function (result) {
+          showMessage(result.message, 'success');
+          renderHistory([]);
+        }).clearCleaningLogs();
+      });
+    }
+
+    // ----- Confirmation card -----
+
+    function askConfirm(opts, onOk) {
+      state.pendingConfirm = onOk;
+      byId('confirm-title').textContent = opts.title;
+      byId('confirm-text').textContent = opts.text;
+      byId('confirm-details').innerHTML = opts.details || '';
+      const ok = byId('confirm-ok');
+      ok.textContent = opts.okLabel || 'Apply';
+      ok.className = 'btn act ' + (opts.danger ? 'btn-danger' : 'btn-primary');
+      byId('confirm').classList.remove('hidden');
+      byId('confirm').scrollIntoView({ block: 'nearest' });
+    }
+
+    function hideConfirm() {
+      state.pendingConfirm = null;
+      byId('confirm').classList.add('hidden');
+    }
+
+    // ----- Tools tab: scope, preview and undo -----
+
+    const toolState = { locale: null, algorithms: [] };
+
+    function toolInit() {
+      google.script.run.withSuccessHandler(toolOnLocale).withFailureHandler(toolOnError).getLocaleOptions();
+      google.script.run.withSuccessHandler(toolOnScopeOptions).withFailureHandler(toolOnError).getScopeOptions();
+      google.script.run.withSuccessHandler(toolOnAlgorithms).withFailureHandler(toolOnError).getMatchAlgorithms();
+      toolSwitch();
+    }
+
+    function toolFill(id, items, valueKey, labelKey) {
+      byId(id).innerHTML = (items || []).map(function (item) {
+        return '<option value="' + escapeHtml(item[valueKey]) + '">' + escapeHtml(item[labelKey]) + '</option>';
+      }).join('');
+    }
+
+    function toolOnLocale(result) {
+      if (!result || !result.success) return;
+      toolState.locale = result;
+      toolFill('case-target', result.caseTargets, 'id', 'label');
+      toolFill('date-order', result.dateOrders, 'id', 'label');
+      toolFill('date-output', result.dateOutputs, 'id', 'label');
+      toolFill('num-in-decimal', result.decimalSeparators, 'id', 'label');
+      toolFill('num-out-decimal', result.decimalSeparators, 'id', 'label');
+      toolFill('num-in-group', result.groupSeparators, 'id', 'label');
+      toolFill('num-out-group', result.groupSeparators, 'id', 'label');
+      toolDateOrderNote();
+    }
+
+    function toolOnAlgorithms(result) {
+      if (!result || !result.success) return;
+      toolState.algorithms = result.algorithms;
+      byId('near-algorithm').innerHTML = result.algorithms.map(function (item) {
+        return '<option value="' + escapeHtml(item.id) + '"' + (item.id === 'jaroWinkler' ? ' selected' : '') + '>' +
+          escapeHtml(item.name + ' - ' + item.bestFor) + '</option>';
+      }).join('');
+    }
+
+    function toolDateOrderNote() {
+      if (!toolState.locale) return;
+      const chosen = byId('date-order').value;
+      const found = toolState.locale.dateOrders.filter(function (item) { return item.id === chosen; })[0];
+      byId('date-order-note').textContent = found ? found.help : '';
+    }
+
+    function toolOnScopeOptions(result) {
+      if (!result) return;
+      const html = (result.sheets || []).map(function (sheet) {
+        return '<option value="' + escapeHtml(sheet.name) + '">' + escapeHtml(sheet.name) + '</option>';
+      }).join('');
+      byId('split-sheet').innerHTML = html;
+      byId('merge-sheet').innerHTML = html;
+      if (result.selection) {
+        byId('split-sheet').value = result.selection.sheetName;
+        byId('merge-sheet').value = result.selection.sheetName;
+      }
+      toolRefreshScope();
+    }
+
+    function toolScope() {
+      return { mode: byId('tool-scope').value };
+    }
+
+    function toolRefreshScope() {
+      google.script.run.withSuccessHandler(function (result) {
+        if (!result) return;
+        if (!result.success) {
+          byId('tool-scope-summary').textContent = result.error || 'Could not read that scope.';
+          return;
         }
+        const parts = result.targets.slice(0, 5).map(function (target) { return target.sheetName + ' ' + target.a1; });
+        const more = result.targets.length > 5 ? ' and ' + (result.targets.length - 5) + ' more' : '';
+        byId('tool-scope-summary').textContent = plural(result.cellCount, 'cell') + ' across ' + plural(result.sheetCount, 'sheet') + ': ' + parts.join(', ') + more;
+      }).withFailureHandler(toolOnError).describeScope(toolScope());
+    }
 
-        function dopsRefreshScope() {
-            google.script.run.withSuccessHandler(dopsOnScopeDescribed).withFailureHandler(dopsOnError).describeScope(dopsScope());
+    function toolSwitch() {
+      const chosen = byId('tool-choice').value;
+      document.querySelectorAll('.tool').forEach(function (panel) {
+        panel.classList.toggle('active', panel.id === 'tool-' + chosen);
+      });
+      const report = chosen === 'near' || chosen === 'quality';
+      byId('tool-actions').classList.toggle('hidden', chosen === 'undo' || report);
+      byId('tool-report-actions').classList.toggle('hidden', !report);
+      byId('tool-run-report').textContent = chosen === 'near' ? 'Find near duplicates' : 'Check data quality';
+      if (chosen === 'undo') toolLoadUndo();
+      toolClearResult();
+    }
+
+    function toolSwitchSplitMethod() {
+      const method = byId('split-method').value;
+      byId('split-delimiter-field').classList.toggle('hidden', method !== 'delimiter');
+      byId('split-pattern-field').classList.toggle('hidden', method !== 'regex');
+      byId('split-widths-field').classList.toggle('hidden', method !== 'fixed');
+    }
+
+    function toolColumnList(raw) {
+      const out = [];
+      String(raw || '').split(',').forEach(function (part) {
+        const n = parseInt(part.trim(), 10);
+        if (!isNaN(n) && n > 0) out.push(n);
+      });
+      return out;
+    }
+
+    function toolConfig(tool) {
+      const checked = function (id) { return byId(id).checked; };
+      const value = function (id) { return byId(id).value; };
+      if (tool === 'case') {
+        return { scope: toolScope(), caseTarget: value('case-target'), skipHeaderRow: checked('case-header') };
+      }
+      if (tool === 'dates') {
+        return { scope: toolScope(), inputOrder: value('date-order'), outputFormat: value('date-output'), outputAsText: checked('date-text'), skipHeaderRow: checked('date-header') };
+      }
+      if (tool === 'numbers') {
+        return {
+          scope: toolScope(),
+          inputDecimal: value('num-in-decimal'),
+          inputGroup: value('num-in-group'),
+          outputDecimal: value('num-out-decimal'),
+          outputGroup: value('num-out-group'),
+          decimalPlaces: value('num-decimals'),
+          outputAsText: checked('num-text'),
+          skipHeaderRow: checked('num-header')
+        };
+      }
+      if (tool === 'replace') {
+        return {
+          scope: toolScope(),
+          find: value('find-text'),
+          replaceWith: value('replace-text'),
+          matchCase: checked('find-case'),
+          wholeWord: checked('find-word'),
+          useRegex: checked('find-regex'),
+          skipHeaderRow: checked('replace-header')
+        };
+      }
+      if (tool === 'split') {
+        return {
+          sheetName: value('split-sheet'),
+          column: parseInt(value('split-column'), 10) || 1,
+          method: value('split-method'),
+          delimiter: value('split-delimiter'),
+          pattern: value('split-pattern'),
+          widths: toolColumnList(value('split-widths')),
+          maxParts: parseInt(value('split-max'), 10) || 10,
+          hasHeaders: checked('split-headers'),
+          clearOriginal: checked('split-clear')
+        };
+      }
+      if (tool === 'merge') {
+        return {
+          sheetName: value('merge-sheet'),
+          columns: toolColumnList(value('merge-columns')),
+          separator: value('merge-separator'),
+          header: value('merge-header'),
+          skipEmpty: checked('merge-skip'),
+          hasHeaders: checked('merge-headers'),
+          clearSources: checked('merge-clear')
+        };
+      }
+      if (tool === 'near') {
+        return {
+          scope: toolScope(),
+          column: parseInt(value('near-column'), 10) || 1,
+          algorithm: value('near-algorithm'),
+          threshold: value('near-threshold'),
+          skipHeaderRow: checked('near-header')
+        };
+      }
+      return { scope: toolScope(), skipHeaderRow: checked('quality-header') };
+    }
+
+    function toolPreview() {
+      const tool = byId('tool-choice').value;
+      const config = toolConfig(tool);
+      toolStatus('Working out what would change. Nothing has been written.', 'info');
+      const runner = server(toolOnPreview, toolOnError);
+      if (tool === 'case') runner.previewCaseChange(config);
+      else if (tool === 'dates') runner.previewStandardizeDates(config);
+      else if (tool === 'numbers') runner.previewStandardizeNumbers(config);
+      else if (tool === 'replace') runner.previewFindReplace(config);
+      else if (tool === 'split') runner.previewSplitColumn(config);
+      else runner.previewMergeColumns(config);
+    }
+
+    function toolApply() {
+      const tool = byId('tool-choice').value;
+      const config = toolConfig(tool);
+      toolStatus('Applying. You will be asked to confirm before anything is overwritten.', 'info');
+      const runner = server(toolOnApplied, toolOnError);
+      if (tool === 'case') runner.applyCaseChange(config);
+      else if (tool === 'dates') runner.applyStandardizeDates(config);
+      else if (tool === 'numbers') runner.applyStandardizeNumbers(config);
+      else if (tool === 'replace') runner.applyFindReplace(config);
+      else if (tool === 'split') runner.applySplitColumn(config);
+      else runner.applyMergeColumns(config);
+    }
+
+    function toolRunReport() {
+      const tool = byId('tool-choice').value;
+      const config = toolConfig(tool);
+      toolStatus('Working. Nothing in your data will be changed.', 'info');
+      const runner = server(toolOnReport, toolOnError);
+      if (tool === 'near') runner.writeNearDuplicateReport(config);
+      else runner.writeDataIssuesReport(config);
+    }
+
+    function toolOnPreview(result) {
+      if (!result || !result.success) {
+        toolStatus(result ? (result.error || 'Preview failed.') : 'Preview failed.', 'error');
+        return;
+      }
+      let html = '';
+
+      if (result.sample) {
+        html += '<div class="tool-summary">' + escapeHtml(result.operation || 'Preview') + ': ' +
+          escapeHtml(plural(result.rows || 0, 'row')) + ' on sheet ' + escapeHtml(result.sheetName || '') +
+          (result.newColumns ? ', creating ' + escapeHtml(plural(result.newColumns, 'column')) : '') +
+          (result.newColumn ? ', writing into column ' + escapeHtml(result.newColumn) : '') + '</div>';
+        (result.warnings || []).forEach(function (warning) {
+          html += '<div class="message warning">' + escapeHtml(warning) + '</div>';
+        });
+        html += '<div class="tool-scroll">' + result.sample.map(function (row) {
+          if (row.parts) {
+            return '<div class="tool-change"><div class="tool-before">' + escapeHtml(row.source) + '</div>' +
+              '<div class="tool-after">' + escapeHtml(row.parts.join('  |  ')) + '</div></div>';
+          }
+          return '<div class="tool-change"><div class="tool-cell">Row ' + escapeHtml(row.row) + '</div>' +
+            '<div class="tool-after">' + escapeHtml(row.value) + '</div></div>';
+        }).join('') + '</div>';
+        if (result.truncated) html += '<p class="tool-note">Showing the first ' + escapeHtml(result.shown) + ' row(s).</p>';
+        toolResult(html);
+        toolStatus('Preview only. Nothing has been changed yet.', 'info');
+        return;
+      }
+
+      html += '<div class="tool-summary">' + escapeHtml(result.changedCells) + ' cell(s) would change out of ' +
+        escapeHtml(result.scannedCells) + ' scanned, across ' + escapeHtml(plural(result.sheetCount, 'sheet')) + '.</div>';
+      (result.notes || []).forEach(function (note) {
+        html += '<p class="tool-note">' + escapeHtml(note.count) + ' cell(s): ' + escapeHtml(note.note) + '</p>';
+      });
+      html += '<div class="tool-scroll">' + result.changes.map(function (change) {
+        return '<div class="tool-change"><div class="tool-cell">' + escapeHtml(change.sheetName + ' ' + change.cell) + '</div>' +
+          '<div class="tool-before">' + escapeHtml(change.before) + '</div>' +
+          '<div class="tool-after">' + escapeHtml(change.after) + '</div></div>';
+      }).join('') + '</div>';
+      if (result.truncated) html += '<p class="tool-note">Showing the first ' + escapeHtml(result.shown) + ' change(s).</p>';
+      toolResult(html);
+      toolStatus('Preview only. Nothing has been changed yet.', 'info');
+    }
+
+    function toolOnApplied(result) {
+      if (!result || !result.success) {
+        toolStatus(result ? (result.error || 'Nothing was changed.') : 'Nothing was changed.', result && result.cancelled ? 'info' : 'error');
+        return;
+      }
+      let message = result.message || 'Done.';
+      if (result.undoAvailable === false && result.undoUnavailableReason) {
+        message += ' No undo point was stored: ' + result.undoUnavailableReason;
+      } else if (result.undoAvailable) {
+        message += ' Undo point ' + result.undoId + ' stored.';
+      }
+      toolStatus(message, 'success');
+      toolResult('');
+      toolRefreshScope();
+      toolAfterChange();
+    }
+
+    function toolOnReport(result) {
+      if (!result || !result.success) {
+        toolStatus(result ? (result.error || 'The report could not be written.') : 'The report could not be written.', 'error');
+        return;
+      }
+      toolStatus(result.message, 'success');
+      toolRefreshScope();
+      let html = '';
+      if (result.pairs && result.pairs.length) {
+        html = '<div class="tool-scroll">' + result.pairs.slice(0, 40).map(function (pair) {
+          return '<div class="tool-change"><div class="tool-cell">' + escapeHtml(pair.score) + '% - rows ' + escapeHtml(pair.rowA) + ' and ' + escapeHtml(pair.rowB) + '</div>' +
+            '<div>' + escapeHtml(pair.valueA) + '</div><div>' + escapeHtml(pair.valueB) + '</div></div>';
+        }).join('') + '</div>';
+      } else if (result.issues && result.issues.length) {
+        html = '<div class="tool-scroll">' + result.issues.slice(0, 40).map(function (issue) {
+          return '<div class="tool-change"><div class="tool-cell">' + escapeHtml(issue.sheetName + ' ' + issue.cell) + '</div>' +
+            '<div>' + escapeHtml(issue.value) + '</div><div class="tool-before">' + escapeHtml(issue.problem) + '</div></div>';
+        }).join('') + '</div>';
+      }
+      toolResult(html);
+    }
+
+    function toolAfterChange() {
+      server(renderUndo).getUndoInfo();
+      if (byId('tab-history').classList.contains('active')) loadHistory();
+      analyzeSheet();
+    }
+
+    function toolLoadUndo() {
+      google.script.run.withSuccessHandler(toolOnUndoHistory).withFailureHandler(toolOnError).getUndoHistory();
+    }
+
+    function toolOnUndoHistory(result) {
+      const box = byId('tool-undo-list');
+      if (!result || !result.success) {
+        box.innerHTML = '<p class="tool-note">Could not read the undo history.</p>';
+        return;
+      }
+      if (!result.snapshots.length) {
+        box.innerHTML = '<p class="tool-note">No undo points have been stored yet.</p>';
+        return;
+      }
+      box.innerHTML = result.snapshots.map(function (snap) {
+        return '<div class="tool-undo-item"><div><strong>' + escapeHtml(snap.label) + '</strong></div>' +
+          '<div class="muted">' + escapeHtml(snap.created) + ' &middot; ' + escapeHtml(plural(snap.cells, 'cell')) + ' &middot; ' + escapeHtml(snap.sheets.join(', ')) + '</div>' +
+          (snap.restored
+            ? '<p class="tool-note">Already restored.</p>'
+            : '<button type="button" class="btn btn-secondary act" data-snapshot="' + escapeHtml(snap.id) + '">Undo this</button>') +
+          '</div>';
+      }).join('');
+    }
+
+    function toolUndo(snapshotId) {
+      toolStatus('Restoring the recorded values.', 'info');
+      const runner = server(toolOnUndone, toolOnError);
+      if (snapshotId) runner.undoSnapshot(snapshotId);
+      else runner.undoLastOperation();
+    }
+
+    function toolOnUndone(result) {
+      if (!result || !result.success) {
+        toolStatus(result ? (result.error || 'Undo failed.') : 'Undo failed.', 'error');
+        return;
+      }
+      toolStatus(result.message || 'Restored.', 'success');
+      toolLoadUndo();
+      toolAfterChange();
+    }
+
+    function toolCompare() {
+      const request = { left: byId('compare-left').value, right: byId('compare-right').value };
+      server(function (result) {
+        if (!result || !result.success) {
+          byId('compare-result').innerHTML = '<div class="message error">' + escapeHtml(result ? result.error : 'The values could not be compared.') + '</div>';
+          return;
         }
+        byId('compare-result').innerHTML = '<div class="tool-summary">' + result.scores.map(function (score) {
+          return escapeHtml(score.name) + ': <strong>' + escapeHtml(score.score) + '%</strong>';
+        }).join('<br>') + '</div>';
+      }, toolOnError).compareAlgorithms(request);
+    }
 
-        function dopsOnScopeDescribed(result) {
-            var box = document.getElementById('dopsScopeSummary');
-            if (!box || !result) return;
-            if (!result.success) {
-                box.innerHTML = escapeHtml(result.error || 'Could not read that scope.');
-                return;
-            }
-            var parts = [];
-            for (var i = 0; i < result.targets.length && i < 5; i++) {
-                parts.push(escapeHtml(result.targets[i].sheetName) + ' ' + escapeHtml(result.targets[i].a1));
-            }
-            var more = result.targets.length > 5 ? ' and ' + escapeHtml(String(result.targets.length - 5)) + ' more' : '';
-            box.innerHTML = escapeHtml(String(result.cellCount)) + ' cell(s) across ' +
-                escapeHtml(String(result.sheetCount)) + ' sheet(s): ' + parts.join(', ') + more;
-        }
+    function toolClearUndo() {
+      toolStatus('Clearing the undo history. You will be asked to confirm.', 'info');
+      server(function (result) {
+        toolStatus(result.success ? result.message : (result.error || 'Nothing was cleared.'), result.success ? 'success' : 'info');
+        toolLoadUndo();
+        server(renderUndo).getUndoInfo();
+      }, toolOnError).clearUndoHistory();
+    }
 
-        function dopsSwitchTool() {
-            var picker = document.getElementById('dopsTool');
-            var chosen = picker ? picker.value : 'case';
-            var panels = document.querySelectorAll('.dops-tool');
-            for (var i = 0; i < panels.length; i++) panels[i].className = 'dops-tool';
-            var active = document.getElementById('dopsTool' + chosen);
-            if (active) active.className = 'dops-tool dops-active';
-            var actions = document.getElementById('dopsRunActions');
-            if (actions) actions.style.display = chosen === 'undo' ? 'none' : 'flex';
-            if (chosen === 'undo') dopsLoadUndo();
-            dopsClearResult();
-        }
+    function toolOnError(error) {
+      toolStatus(errorText(error), 'error');
+    }
 
-        function dopsSwitchSplitMethod() {
-            var method = document.getElementById('dopsSplitMethod').value;
-            document.getElementById('dopsSplitDelimiterField').style.display = method === 'delimiter' ? 'block' : 'none';
-            document.getElementById('dopsSplitPatternField').style.display = method === 'regex' ? 'block' : 'none';
-            document.getElementById('dopsSplitWidthsField').style.display = method === 'fixed' ? 'block' : 'none';
-        }
+    function toolStatus(message, type) {
+      byId('tool-status').innerHTML = message ? '<div class="message ' + escapeHtml(type) + '">' + escapeHtml(message) + '</div>' : '';
+    }
 
-        function dopsToggleNumberText() {
-            var box = document.getElementById('dopsNumTextOptions');
-            box.style.display = document.getElementById('dopsNumAsText').checked ? 'block' : 'none';
-        }
+    function toolResult(html) {
+      byId('tool-result').innerHTML = html;
+    }
 
-        function dopsChecked(id) {
-            var node = document.getElementById(id);
-            return !!(node && node.checked);
-        }
+    function toolClearResult() {
+      byId('tool-result').innerHTML = '';
+      byId('tool-status').innerHTML = '';
+    }
 
-        function dopsValue(id) {
-            var node = document.getElementById(id);
-            return node ? node.value : '';
-        }
+    // ----- Wiring -----
 
-        function dopsColumnList(raw) {
-            var out = [];
-            var parts = String(raw || '').split(',');
-            for (var i = 0; i < parts.length; i++) {
-                var n = parseInt(parts[i].trim(), 10);
-                if (!isNaN(n) && n > 0) out.push(n);
-            }
-            return out;
-        }
+    document.querySelectorAll('.tab').forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        switchTab(tab.dataset.tab);
+      });
+    });
+    document.querySelectorAll('[data-quick]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        quickClean(button.dataset.quick);
+      });
+    });
+    byId('analyze-btn').addEventListener('click', analyzeSheet);
+    byId('has-headers').addEventListener('change', function (event) {
+      state.hasHeaders = event.target.checked;
+      analyzeSheet();
+    });
+    byId('add-rule-btn').addEventListener('click', addRule);
+    byId('rules').addEventListener('change', onRuleChange);
+    byId('rules').addEventListener('input', function (event) {
+      if (event.target.dataset.field === 'name') onRuleChange(event);
+    });
+    byId('rules').addEventListener('click', onRuleClick);
+    byId('preview-btn').addEventListener('click', previewRules);
+    byId('apply-btn').addEventListener('click', applyFromCleanTab);
+    byId('builtin-templates').addEventListener('click', onTemplateClick);
+    byId('saved-templates').addEventListener('click', onTemplateClick);
+    byId('save-template-btn').addEventListener('click', saveTemplate);
+    byId('undo-btn').addEventListener('click', undoLast);
+    byId('delete-backups-btn').addEventListener('click', deleteBackups);
+    byId('refresh-history-btn').addEventListener('click', loadHistory);
+    byId('clear-history-btn').addEventListener('click', clearHistory);
+    byId('tool-scope').addEventListener('change', toolRefreshScope);
+    byId('tool-choice').addEventListener('change', toolSwitch);
+    byId('date-order').addEventListener('change', toolDateOrderNote);
+    byId('split-method').addEventListener('change', toolSwitchSplitMethod);
+    byId('num-text').addEventListener('change', function () {
+      byId('num-text-options').classList.toggle('hidden', !byId('num-text').checked);
+    });
+    byId('tool-preview').addEventListener('click', toolPreview);
+    byId('tool-apply').addEventListener('click', toolApply);
+    byId('tool-run-report').addEventListener('click', toolRunReport);
+    byId('tool-undo-refresh').addEventListener('click', toolLoadUndo);
+    byId('tool-undo-last').addEventListener('click', function () { toolUndo(''); });
+    byId('tool-undo-clear').addEventListener('click', toolClearUndo);
+    byId('compare-btn').addEventListener('click', toolCompare);
+    byId('tool-undo-list').addEventListener('click', function (event) {
+      const button = event.target.closest('button[data-snapshot]');
+      if (button) toolUndo(button.dataset.snapshot);
+    });
+    byId('confirm-ok').addEventListener('click', function () {
+      const action = state.pendingConfirm;
+      hideConfirm();
+      if (action) action();
+    });
+    byId('confirm-cancel').addEventListener('click', function () {
+      hideConfirm();
+      showMessage('Cancelled. Nothing was changed.', 'info');
+    });
+    byId('settings-link').addEventListener('click', function () {
+      server(function () {}).showSettings();
+    });
+    byId('help-link').addEventListener('click', function () {
+      server(function () {}).showHelp();
+    });
 
-        function dopsConfig(tool) {
-            if (tool === 'case') {
-                return { scope: dopsScope(), caseTarget: dopsValue('dopsCaseTarget'), skipHeaderRow: dopsChecked('dopsCaseSkipHeader') };
-            }
-            if (tool === 'dates') {
-                return {
-                    scope: dopsScope(),
-                    inputOrder: dopsValue('dopsDateOrder'),
-                    outputFormat: dopsValue('dopsDateOutput'),
-                    outputAsText: dopsChecked('dopsDateAsText'),
-                    skipHeaderRow: dopsChecked('dopsDateSkipHeader')
-                };
-            }
-            if (tool === 'numbers') {
-                return {
-                    scope: dopsScope(),
-                    inputDecimal: dopsValue('dopsNumInDecimal'),
-                    inputGroup: dopsValue('dopsNumInGroup'),
-                    outputDecimal: dopsValue('dopsNumOutDecimal'),
-                    outputGroup: dopsValue('dopsNumOutGroup'),
-                    decimalPlaces: dopsValue('dopsNumDecimals'),
-                    outputAsText: dopsChecked('dopsNumAsText'),
-                    skipHeaderRow: dopsChecked('dopsNumSkipHeader')
-                };
-            }
-            if (tool === 'replace') {
-                return {
-                    scope: dopsScope(),
-                    find: dopsValue('dopsFind'),
-                    replaceWith: dopsValue('dopsReplace'),
-                    matchCase: dopsChecked('dopsMatchCase'),
-                    wholeWord: dopsChecked('dopsWholeWord'),
-                    useRegex: dopsChecked('dopsUseRegex'),
-                    skipHeaderRow: dopsChecked('dopsReplaceSkipHeader')
-                };
-            }
-            if (tool === 'split') {
-                return {
-                    sheetName: dopsValue('dopsSplitSheet'),
-                    column: parseInt(dopsValue('dopsSplitColumn'), 10) || 1,
-                    method: dopsValue('dopsSplitMethod'),
-                    delimiter: dopsValue('dopsSplitDelimiter'),
-                    pattern: dopsValue('dopsSplitPattern'),
-                    widths: dopsColumnList(dopsValue('dopsSplitWidths')),
-                    maxParts: parseInt(dopsValue('dopsSplitMax'), 10) || 10,
-                    hasHeaders: dopsChecked('dopsSplitHeaders'),
-                    clearOriginal: dopsChecked('dopsSplitClear')
-                };
-            }
-            return {
-                sheetName: dopsValue('dopsMergeSheet'),
-                columns: dopsColumnList(dopsValue('dopsMergeColumns')),
-                separator: dopsValue('dopsMergeSeparator'),
-                header: dopsValue('dopsMergeHeader'),
-                skipEmpty: dopsChecked('dopsMergeSkipEmpty'),
-                hasHeaders: dopsChecked('dopsMergeHeaders'),
-                clearSources: dopsChecked('dopsMergeClear')
-            };
-        }
-
-        function dopsPreview() {
-            var tool = dopsValue('dopsTool');
-            var config = dopsConfig(tool);
-            dopsStatus('Working out what would change. Nothing has been written.', 'dops-info');
-            var runner = google.script.run.withSuccessHandler(dopsOnPreview).withFailureHandler(dopsOnError);
-            if (tool === 'case') runner.previewCaseChange(config);
-            else if (tool === 'dates') runner.previewStandardizeDates(config);
-            else if (tool === 'numbers') runner.previewStandardizeNumbers(config);
-            else if (tool === 'replace') runner.previewFindReplace(config);
-            else if (tool === 'split') runner.previewSplitColumn(config);
-            else runner.previewMergeColumns(config);
-        }
-
-        function dopsApply() {
-            var tool = dopsValue('dopsTool');
-            var config = dopsConfig(tool);
-            dopsStatus('Applying. You will be asked to confirm before anything is overwritten.', 'dops-info');
-            var runner = google.script.run.withSuccessHandler(dopsOnApplied).withFailureHandler(dopsOnError);
-            if (tool === 'case') runner.applyCaseChange(config);
-            else if (tool === 'dates') runner.applyStandardizeDates(config);
-            else if (tool === 'numbers') runner.applyStandardizeNumbers(config);
-            else if (tool === 'replace') runner.applyFindReplace(config);
-            else if (tool === 'split') runner.applySplitColumn(config);
-            else runner.applyMergeColumns(config);
-        }
-
-        function dopsOnPreview(result) {
-            if (!result || !result.success) {
-                dopsStatus(result ? (result.error || 'Preview failed.') : 'Preview failed.', 'dops-bad');
-                return;
-            }
-            var html = '';
-
-            if (result.sample) {
-                html += '<div class="dops-summary">' + escapeHtml(result.operation || 'Preview') + ': ' +
-                    escapeHtml(String(result.rows || 0)) + ' row(s) on sheet ' + escapeHtml(result.sheetName || '') +
-                    (result.newColumns ? ', creating ' + escapeHtml(String(result.newColumns)) + ' column(s)' : '') +
-                    (result.newColumn ? ', writing into column ' + escapeHtml(String(result.newColumn)) : '') + '</div>';
-                html += '<div class="dops-scroll">';
-                for (var s = 0; s < result.sample.length; s++) {
-                    var row = result.sample[s];
-                    html += '<div class="dops-change">';
-                    if (row.parts) {
-                        html += '<div class="dops-before">' + escapeHtml(row.source) + '</div>';
-                        html += '<div class="dops-after">' + escapeHtml(row.parts.join('  |  ')) + '</div>';
-                    } else {
-                        html += '<div class="dops-cellref">Row ' + escapeHtml(String(row.row)) + '</div>';
-                        html += '<div class="dops-after">' + escapeHtml(row.value) + '</div>';
-                    }
-                    html += '</div>';
-                }
-                html += '</div>';
-                if (result.truncated) {
-                    html += '<div class="dops-note">Showing the first ' + escapeHtml(String(result.shown)) + ' row(s).</div>';
-                }
-                dopsResult(html);
-                dopsStatus('Preview only. Nothing has been changed yet.', 'dops-info');
-                return;
-            }
-
-            html += '<div class="dops-summary">' + escapeHtml(String(result.changedCells)) + ' cell(s) would change out of ' +
-                escapeHtml(String(result.scannedCells)) + ' scanned, across ' + escapeHtml(String(result.sheetCount)) + ' sheet(s).</div>';
-
-            if (result.notes && result.notes.length) {
-                for (var n = 0; n < result.notes.length; n++) {
-                    html += '<div class="dops-note">' + escapeHtml(String(result.notes[n].count)) + ' cell(s) left alone: ' +
-                        escapeHtml(result.notes[n].note) + '</div>';
-                }
-            }
-
-            html += '<div class="dops-scroll">';
-            for (var c = 0; c < result.changes.length; c++) {
-                var change = result.changes[c];
-                html += '<div class="dops-change">' +
-                    '<div class="dops-cellref">' + escapeHtml(change.sheetName) + ' ' + escapeHtml(change.cell) + '</div>' +
-                    '<div class="dops-before">' + escapeHtml(change.before) + '</div>' +
-                    '<div class="dops-after">' + escapeHtml(change.after) + '</div>' +
-                    '</div>';
-            }
-            html += '</div>';
-            if (result.truncated) {
-                html += '<div class="dops-note">Showing the first ' + escapeHtml(String(result.shown)) + ' change(s).</div>';
-            }
-            dopsResult(html);
-            dopsStatus('Preview only. Nothing has been changed yet.', 'dops-info');
-        }
-
-        function dopsOnApplied(result) {
-            if (!result || !result.success) {
-                dopsStatus(result ? (result.error || 'Nothing was changed.') : 'Nothing was changed.', 'dops-bad');
-                return;
-            }
-            var message = result.message || 'Done.';
-            if (result.undoAvailable === false && result.undoUnavailableReason) {
-                message += ' No undo point was stored: ' + result.undoUnavailableReason;
-            } else if (result.undoAvailable) {
-                message += ' Undo point ' + result.undoId + ' stored.';
-            }
-            dopsStatus(message, 'dops-ok');
-            dopsClearResult();
-            dopsLoadUndo();
-            dopsRefreshScope();
-        }
-
-        function dopsLoadUndo() {
-            google.script.run.withSuccessHandler(dopsOnUndoHistory).withFailureHandler(dopsOnError).getUndoHistory();
-        }
-
-        function dopsOnUndoHistory(result) {
-            var box = document.getElementById('dopsUndoList');
-            if (!box) return;
-            if (!result || !result.success) {
-                box.innerHTML = '<div class="dops-note">Could not read the undo history.</div>';
-                return;
-            }
-            if (!result.snapshots.length) {
-                box.innerHTML = '<div class="dops-note">No undo points have been stored yet.</div>';
-                return;
-            }
-            var html = '';
-            for (var i = 0; i < result.snapshots.length; i++) {
-                var snap = result.snapshots[i];
-                html += '<div class="dops-undo-item">' +
-                    '<div><strong>' + escapeHtml(snap.label) + '</strong></div>' +
-                    '<div class="dops-undo-meta">' + escapeHtml(snap.created) + ' &middot; ' +
-                    escapeHtml(String(snap.cells)) + ' cell(s) &middot; ' + escapeHtml(snap.sheets.join(', ')) + '</div>' +
-                    (snap.restored
-                        ? '<div class="dops-note">Already restored.</div>'
-                        : '<button class="btn btn-full btn-warning" onclick="dopsUndoOne(this)" data-snapshot="' + escapeHtml(snap.id) + '">Undo this</button>') +
-                    '</div>';
-            }
-            box.innerHTML = html;
-        }
-
-        function dopsUndoOne(button) {
-            var id = button.getAttribute('data-snapshot');
-            dopsStatus('Restoring the recorded values.', 'dops-info');
-            google.script.run.withSuccessHandler(dopsOnUndone).withFailureHandler(dopsOnError).undoSnapshot(id);
-        }
-
-        function dopsUndoLast() {
-            dopsStatus('Restoring the most recent change.', 'dops-info');
-            google.script.run.withSuccessHandler(dopsOnUndone).withFailureHandler(dopsOnError).undoLastOperation();
-        }
-
-        function dopsOnUndone(result) {
-            if (!result || !result.success) {
-                dopsStatus(result ? (result.error || 'Undo failed.') : 'Undo failed.', 'dops-bad');
-                return;
-            }
-            dopsStatus(result.message || 'Restored.', 'dops-ok');
-            dopsLoadUndo();
-        }
-
-        function dopsOnError(error) {
-            dopsStatus(error && error.message ? error.message : String(error), 'dops-bad');
-        }
-
-        function dopsStatus(message, kind) {
-            var box = document.getElementById('dopsStatus');
-            if (!box) return;
-            box.innerHTML = '<div class="dops-status ' + kind + '">' + escapeHtml(message) + '</div>';
-        }
-
-        function dopsResult(html) {
-            var box = document.getElementById('dopsResult');
-            if (box) box.innerHTML = html;
-        }
-
-        function dopsClearResult() {
-            var box = document.getElementById('dopsResult');
-            if (box) box.innerHTML = '';
-        }
-
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', dopsInit);
-        } else {
-            dopsInit();
-        }
-    </script>
+    renderRules();
+    server(function (settings) {
+      state.settings = settings;
+    }).getSettings();
+    analyzeSheet();
+    toolInit();
+  </script>
 </body>
 </html>

@@ -57,11 +57,6 @@ function fuzzyNormalise_(value) {
     .replace(/\s+/g, ' ');
 }
 
-function fuzzyTokens_(value) {
-  var normalised = fuzzyNormalise_(value);
-  return normalised ? normalised.split(' ') : [];
-}
-
 /**
  * Levenshtein similarity as a percentage of the longer string.
  * Uses two rows rather than a full matrix: an n x m matrix on long addresses is
@@ -269,6 +264,9 @@ function findNearDuplicates(config) {
       return { success: false, error: 'Choose the range to look in first.' };
     }
 
+    if (targets.length > 1) {
+      return { success: false, error: 'Near duplicates are found in one range at a time. Choose "The cells I have selected" or "The whole active sheet".' };
+    }
     var target = targets[0];
     var values = target.range.getValues();
     var headerRows = settings.skipHeaderRow ? 1 : 0;
@@ -320,8 +318,8 @@ function findNearDuplicates(config) {
 
         pairs.push({
           score: Math.round(score * 10) / 10,
-          rowA: rows[i].row, valueA: String(rows[i].raw),
-          rowB: rows[j].row, valueB: String(rows[j].raw)
+          rowA: rows[i].row, valueA: matchDisplay_(rows[i].raw),
+          rowB: rows[j].row, valueB: matchDisplay_(rows[j].raw)
         });
 
         if (pairs.length >= NEARDUP_MAX_PAIRS) { truncated = true; break; }
@@ -358,15 +356,6 @@ function writeNearDuplicateReport(config) {
   var found = findNearDuplicates(config);
   if (!found.success) return found;
 
-  var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-  var name = 'Near Duplicates';
-  var sheet = spreadsheet.getSheetByName(name);
-  if (sheet) {
-    sheet.clear();
-  } else {
-    sheet = spreadsheet.insertSheet(name);
-  }
-
   var rows = [['Similarity %', 'Row A', 'Value A', 'Row B', 'Value B']];
   found.pairs.forEach(function (p) {
     rows.push([p.score, p.rowA, p.valueA, p.rowB, p.valueB]);
@@ -374,13 +363,58 @@ function writeNearDuplicateReport(config) {
 
   if (rows.length === 1) rows.push(['', '', 'No pairs reached the threshold.', '', '']);
 
-  sheet.getRange(1, 1, rows.length, 5).setValues(rows.map(sanitizeRowValues_));
-  sheet.getRange(1, 1, 1, 5).setFontWeight('bold');
-  sheet.setFrozenRows(1);
-
-  found.sheetName = name;
-  found.message += ' Written to the "' + name + '" sheet.';
+  found.sheetName = matchWriteReport_('Near Duplicates', rows);
+  found.message += ' Written to the "' + found.sheetName + '" sheet.';
   return found;
+}
+
+/**
+ * Writes a report to a sheet of its own. A report CleanSheet wrote earlier (same title row) is
+ * refreshed; a sheet that happens to have the same name but holds something else is left alone
+ * and the report goes to a new sheet with a number after the name. Everything is written as
+ * text, so a copied value such as "=IMPORTXML(...)" or "1/2" stays exactly as it was.
+ * Returns the name of the sheet written.
+ */
+function matchWriteReport_(name, rows) {
+  var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  var header = rows[0];
+  var sheet = null;
+  var candidate = name;
+  var number = 2;
+
+  while (!sheet) {
+    var existing = spreadsheet.getSheetByName(candidate);
+    if (!existing) {
+      sheet = spreadsheet.insertSheet(candidate);
+    } else if (matchIsReportSheet_(existing, header)) {
+      existing.clear();
+      sheet = existing;
+    } else {
+      candidate = name + ' (' + number++ + ')';
+    }
+  }
+
+  var input = rows.map(function (row) {
+    return row.map(function (cell) { return typeof cell === 'string' ? toCellInput_(cell, false) : cell; });
+  });
+  sheet.getRange(1, 1, input.length, header.length).setValues(input);
+  sheet.getRange(1, 1, 1, header.length).setFontWeight('bold');
+  sheet.setFrozenRows(1);
+  sheet.autoResizeColumns(1, header.length);
+  return sheet.getName();
+}
+
+function matchIsReportSheet_(sheet, header) {
+  if (sheet.getLastRow() < 1 || sheet.getLastColumn() !== header.length) return false;
+  var first = sheet.getRange(1, 1, 1, header.length).getValues()[0];
+  for (var i = 0; i < header.length; i++) {
+    if (String(first[i]) !== header[i]) return false;
+  }
+  return true;
+}
+
+function matchDisplay_(value) {
+  return dataOpsIsDate_(value) ? cleanOpsDisplay_(value) : String(value);
 }
 
 /* --------------------------------------------------- validation reporting */
@@ -437,7 +471,7 @@ function findDataIssues(config) {
             sheetName: target.sheetName,
             cell: dataOpsCellAddress_(startRow + r, startColumn + c),
             column: column,
-            value: String(value).slice(0, 120),
+            value: (dataOpsIsDate_(value) ? cleanOpsDisplay_(value) : String(value)).slice(0, 120),
             problem: problem
           });
 
@@ -488,8 +522,14 @@ function validateCellValue_(value, column) {
 
   if (/^(amount|price|total|cost|salary|qty|quantity|units|shares|balance)$/.test(heading) ||
       /\b(amount|price|total|cost)\b/.test(heading)) {
+    // "ten" is not a number. (Stripping everything that is not a digit would leave '', which
+    // Number() reads as 0, so words were never reported.) Currency symbols, grouping, percent
+    // signs and parentheses around a negative are fine.
+    var looksNumeric = typeof value === 'number' ||
+      /^[\s(]*[-+]?\s*[$\u20ac\u00a3\u00a5\u20b9\u20a6]?\s*[\d.,\s]*\d[\d.,\s]*%?\s*\)?\s*[$\u20ac\u00a3\u00a5\u20b9\u20a6]?$/.test(text);
+    if (!looksNumeric) return 'Should be a number but is not';
     var asNumber = typeof value === 'number' ? value : Number(text.replace(/[^0-9.\-]/g, ''));
-    if (text !== '' && isNaN(asNumber)) return 'Should be a number but is not';
+    if (typeof value === 'string' && /^\s*\(.*\)\s*$/.test(text)) asNumber = -Math.abs(asNumber);
     if (!isNaN(asNumber) && asNumber < 0 && /qty|quantity|units|shares/.test(heading)) {
       return 'Negative count';
     }
@@ -516,23 +556,14 @@ function writeDataIssuesReport(config) {
   var found = findDataIssues(config);
   if (!found.success) return found;
 
-  var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-  var name = 'Data Issues';
-  var sheet = spreadsheet.getSheetByName(name);
-  if (sheet) { sheet.clear(); } else { sheet = spreadsheet.insertSheet(name); }
-
   var rows = [['Sheet', 'Cell', 'Column', 'Value', 'Needs attention because']];
   found.issues.forEach(function (i) {
     rows.push([i.sheetName, i.cell, i.column, i.value, i.problem]);
   });
   if (rows.length === 1) rows.push(['', '', '', '', 'Nothing failed validation.']);
 
-  sheet.getRange(1, 1, rows.length, 5).setValues(rows.map(sanitizeRowValues_));
-  sheet.getRange(1, 1, 1, 5).setFontWeight('bold');
-  sheet.setFrozenRows(1);
-
-  found.sheetName = name;
-  found.message += ' Written to the "' + name + '" sheet.';
+  found.sheetName = matchWriteReport_('Data Issues', rows);
+  found.message += ' Written to the "' + found.sheetName + '" sheet.';
   return found;
 }
 

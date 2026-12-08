@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <title>CleanSheet Help</title>
+  <?!= include('Styles'); ?>
+  <style>
+    body {
+      padding: 0 18px 16px;
+    }
+
+    h2 {
+      font-size: 15px;
+      margin: 16px 0 6px;
+      color: #1a73e8;
+    }
+
+    p,
+    li {
+      margin: 4px 0;
+    }
+
+    ul,
+    ol {
+      padding-left: 20px;
+      margin: 4px 0;
+    }
+
+    .about {
+      margin-top: 18px;
+      padding-top: 10px;
+      border-top: 1px solid #e8eaed;
+      color: #5f6368;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <h2>Getting started</h2>
+  <ol>
+    <li>Open the sheet you want to clean and choose <b>Extensions &gt; CleanSheet &gt; Open Data Cleaner</b>.</li>
+    <li>The <b>Analyze</b> tab counts duplicate rows, empty rows, extra spaces, inconsistent capitalization and numbers or dates stored as text, and shows what each column contains.</li>
+    <li>Click a quick fix, or build your own list of rules in the <b>Clean</b> tab. CleanSheet shows how many cells will change, with examples, before it changes anything.</li>
+  </ol>
+
+  <h2>What each rule does</h2>
+  <ul>
+    <li><b>Trim whitespace</b>: removes spaces at the start and end of text, repeated spaces and invisible characters (non-breaking and zero-width spaces). Line breaks inside a cell are kept.</li>
+    <li><b>Remove duplicate rows</b>: removes rows that repeat an earlier row and keeps the first one. By default capitalization and extra spaces are ignored, and "980" typed as text matches the number 980. You can compare only some columns, for example just Email.</li>
+    <li><b>Convert case</b>: UPPERCASE, lowercase, Title Case ("mary-jane o'neil" becomes "Mary-Jane O'Neil"), Sentence case, camelCase or PascalCase. Email addresses and links are not changed.</li>
+    <li><b>Standardize data</b>:
+      <ul>
+        <li>Phone numbers: 10-digit North American numbers become (555) 123-4567, 11-digit numbers starting with 1 become +1 (555) 123-4567. Other numbers are left as they are.</li>
+        <li>Email addresses: trimmed and lowercased.</li>
+        <li>Numbers stored as text ("1,250.50", "$980", "(45.10)", "12.5%") become real numbers that add up. Values with leading zeros, like ZIP codes, stay text.</li>
+        <li>Dates stored as text ("2024-02-03", "March 8, 2024", "15/06/2024") become real dates in the spreadsheet's time zone. Choose how ambiguous dates like 03/04/2024 are read, and a date format, or keep each column's format.</li>
+      </ul>
+      With all columns selected, only columns that look like phone numbers, numbers or dates are changed. Pick columns to choose exactly where.
+    </li>
+    <li><b>Remove empty rows/columns</b>: removes rows inside your data that are completely blank, and columns with no data at all.</li>
+  </ul>
+
+  <h2>The Tools tab</h2>
+  <p>Tools work on the cells you have selected, the whole active sheet or every sheet in the file, and always offer a preview that changes nothing. Applying asks first (unless you turned that off in Settings), and only the cells that change are written.</p>
+  <ul>
+    <li><b>Change case</b>: UPPER, lower, Title or Sentence case. Email addresses are lower-cased and web addresses are left alone.</li>
+    <li><b>Standardise dates and numbers by locale</b>: you say how your data is written (day first or month first, decimal point or comma, digit grouping); a date that could be read two ways is left alone and reported, never guessed. Dates become real dates (midnight in the spreadsheet's time zone) or plain text. Numbers become real numbers; phone numbers, ISO-style dates and codes with leading zeros are not mistaken for numbers.</li>
+    <li><b>Find and replace</b>: across the selection, the sheet or every sheet, with match case, whole words and regular expressions. Text you type as a replacement is stored as text.</li>
+    <li><b>Split a column</b> into several columns (by a separator, a regular expression or fixed widths) and <b>merge columns</b> into a new one. Both insert new columns beside the originals. Clearing the originals is refused when they hold formulas.</li>
+    <li><b>Find near duplicates</b> lists pairs such as "Acme Ltd" and "Acme Limited" on a sheet called Near Duplicates. <b>Check data quality</b> lists values that cleaning cannot fix (an email address with no @, an impossible date, a negative quantity, an invisible space) on a sheet called Data Issues. Neither changes your data. The same two reports are in the menu.</li>
+    <li><b>Undo history</b>: every change made with Tools stores the values it replaced. Undo writes them back; number formats, notes and validation rules are not part of that.</li>
+  </ul>
+
+  <h2>Your data is safe</h2>
+  <ul>
+    <li>Cells with formulas, and cells filled by array formulas, are never changed.</li>
+    <li>When "First row is a header" is ticked, the header row is never changed or removed.</li>
+    <li>Only the cells that change are written, and text stays text: "00123" keeps its zeros.</li>
+    <li>Before each change from the Clean tab or the menu, CleanSheet saves a hidden backup copy of the sheet; changes from the Tools tab store the values they replace. Use <b>Undo last cleaning</b> in the History tab, or <b>Extensions &gt; CleanSheet &gt; Undo Last Clean</b>, to undo the newest change of either kind. Undo replaces any edits made to that sheet (or those cells) after the change.</li>
+  </ul>
+
+  <h2>Menu shortcuts</h2>
+  <p><b>Quick Clean</b> runs one fix straight from the menu after showing what will change. Trim Whitespace and Fix Case work on the selected cells when you select more than one cell, otherwise on the whole sheet. Remove Duplicate Rows and Remove Empty Rows always look at whole rows.</p>
+
+  <h2>Templates and history</h2>
+  <p>Load a built-in template, or save your own list of rules in this spreadsheet to reuse it. The History tab lists recent changes; turn the history, backups and confirmations on or off in <b>Settings</b>.</p>
+
+  <h2>Privacy</h2>
+  <p>CleanSheet only works on the spreadsheet you use it in. Settings, templates and history are stored in that spreadsheet's document properties; backups and undo points are stored in hidden sheets of the same spreadsheet (they hold copies of the data they replaced). Nothing is sent outside your Google account.</p>
+
+  <div class="about">CleanSheet <?= version ?> · Author: Isreal Oyarinde · Open source (MIT) · github.com/Primus-Izzy/CleanSheet</div>
+  <div class="actions end">
+    <button type="button" id="close-btn" class="btn btn-primary">Close</button>
+  </div>
+  <script>
+    document.getElementById('close-btn').addEventListener('click', function () {
+      google.script.host.close();
+    });
+  </script>
+</body>
+</html>

@@ -1,213 +1,142 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <base target="_top">
-    <meta charset="utf-8">
-    <title>CleanSheet Settings</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+  <base target="_top">
+  <meta charset="utf-8">
+  <title>CleanSheet Settings</title>
+  <?!= include('Styles'); ?>
+  <style>
+    body {
+      padding: 4px 16px 16px;
+    }
 
-        body {
-            font-family: 'Google Sans', sans-serif;
-            font-size: 14px;
-            line-height: 1.5;
-            color: #202124;
-            background-color: #ffffff;
-        }
+    .setting {
+      padding: 10px 0;
+      border-bottom: 1px solid #eceff1;
+    }
 
-        .container { padding: 16px; }
+    .setting:last-of-type {
+      border-bottom: none;
+    }
 
-        .header {
-            text-align: center;
-            margin-bottom: 16px;
-            padding-bottom: 12px;
-            border-bottom: 1px solid #e8eaed;
-        }
+    .setting .hint {
+      margin-left: 22px;
+    }
 
-        .header h1 {
-            font-size: 18px;
-            font-weight: 500;
-            color: #1a73e8;
-        }
+    .number-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
 
-        .form-group { margin-bottom: 12px; }
-
-        label.checkbox-label {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            cursor: pointer;
-            font-size: 13px;
-            color: #3c4043;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 4px;
-            font-weight: 500;
-            color: #3c4043;
-            font-size: 13px;
-        }
-
-        input[type="number"] {
-            width: 100%;
-            padding: 8px 12px;
-            border: 1px solid #dadce0;
-            border-radius: 4px;
-            font-size: 14px;
-            font-family: inherit;
-        }
-
-        input:focus { outline: none; border-color: #1a73e8; box-shadow: 0 0 0 1px #1a73e8; }
-
-        .btn {
-            background: #1a73e8;
-            color: white;
-            border: none;
-            padding: 10px 16px;
-            border-radius: 4px;
-            font-size: 14px;
-            font-weight: 500;
-            cursor: pointer;
-            font-family: inherit;
-        }
-
-        .btn:hover { background: #1557b0; }
-        .btn:disabled { background: #f1f3f4; color: #5f6368; cursor: not-allowed; }
-
-        .btn-secondary {
-            background: white;
-            color: #1a73e8;
-            border: 1px solid #dadce0;
-        }
-
-        .btn-secondary:hover { background: #f8f9fa; }
-
-        .actions {
-            display: flex;
-            gap: 8px;
-            justify-content: flex-end;
-            margin-top: 16px;
-        }
-
-        .alert {
-            padding: 10px 14px;
-            border-radius: 4px;
-            margin-bottom: 12px;
-            font-size: 13px;
-        }
-
-        .alert.success { background: #e6f4ea; color: #137333; }
-        .alert.error { background: #fce8e6; color: #d93025; }
-
-        .help-text { font-size: 12px; color: #5f6368; margin-top: 2px; }
-
-        .loading { text-align: center; padding: 20px; color: #5f6368; }
-    </style>
+    .number-row .input {
+      width: 80px;
+    }
+  </style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h1>CleanSheet Settings</h1>
-        </div>
-
-        <div id="alertContainer"></div>
-        <div class="loading" id="loading">Loading settings...</div>
-
-        <div id="settingsForm" style="display: none;">
-            <div class="form-group">
-                <label class="checkbox-label">
-                    <input type="checkbox" id="confirmActions">
-                    Ask for confirmation before destructive actions
-                </label>
-            </div>
-
-            <div class="form-group">
-                <label class="checkbox-label">
-                    <input type="checkbox" id="logOperations">
-                    Log cleaning operations to history
-                </label>
-            </div>
-
-            <div class="form-group">
-                <label class="checkbox-label">
-                    <input type="checkbox" id="autoBackup">
-                    Enable automatic backup flag
-                </label>
-            </div>
-
-            <div class="form-group">
-                <label for="defaultSampleSize">Preview Sample Size (rows)</label>
-                <input type="number" id="defaultSampleSize" min="1" max="50">
-                <div class="help-text">Number of rows shown when previewing cleaning rules.</div>
-            </div>
-
-            <div class="actions">
-                <button class="btn btn-secondary" onclick="google.script.host.close()">Cancel</button>
-                <button class="btn" id="saveBtn" onclick="save()">Save Settings</button>
-            </div>
-        </div>
+  <div id="status" aria-live="polite"><div class="message info">Loading settings…</div></div>
+  <form id="settings-form" class="hidden">
+    <div class="setting">
+      <label class="check"><input type="checkbox" id="autoBackup" name="autoBackup"> Save a backup copy before changing data</label>
+      <p class="hint">Lets you undo a change from the sidebar's History tab or Extensions &gt; CleanSheet &gt; Undo Last Clean. Changes from the Clean tab and the menu save a hidden sheet named "CleanSheet backup…"; changes from the Tools tab store the values they replace in a hidden sheet named "__CleanSheet_Undo". If an undo point cannot be saved, nothing is changed.</p>
     </div>
+    <div class="setting">
+      <div class="number-row">
+        <label for="backupsToKeep">Backups to keep (1–10)</label>
+        <input type="number" id="backupsToKeep" name="backupsToKeep" class="input" min="1" max="10" step="1" required>
+      </div>
+      <p class="hint">Older backups are deleted automatically.</p>
+    </div>
+    <div class="setting">
+      <label class="check"><input type="checkbox" id="confirmActions" name="confirmActions"> Show what will change and ask before changing data (also asks before the Tools tab overwrites cells)</label>
+    </div>
+    <div class="setting">
+      <label class="check"><input type="checkbox" id="logOperations" name="logOperations"> Keep a history of changes</label>
+    </div>
+    <div class="setting">
+      <div class="number-row">
+        <label for="defaultSampleSize">Examples shown in previews (1–50)</label>
+        <input type="number" id="defaultSampleSize" name="defaultSampleSize" class="input" min="1" max="50" step="1" required>
+      </div>
+    </div>
+    <p class="hint">Settings apply to everyone who uses CleanSheet in this spreadsheet.</p>
+    <div class="actions end">
+      <button type="button" id="cancel-btn" class="btn btn-secondary">Cancel</button>
+      <button type="submit" id="save-btn" class="btn btn-primary">Save</button>
+    </div>
+  </form>
 
-    <script>
-        function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  <script>
+    function byId(id) {
+      return document.getElementById(id);
+    }
 
-        document.addEventListener('DOMContentLoaded', function() {
-            google.script.run
-                .withSuccessHandler(function(settings) {
-                    document.getElementById('loading').style.display = 'none';
-                    document.getElementById('settingsForm').style.display = 'block';
+    function escapeHtml(value) {
+      return String(value === null || value === undefined ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
-                    document.getElementById('autoBackup').checked = settings.autoBackup === true;
-                    document.getElementById('confirmActions').checked = settings.confirmActions !== false;
-                    document.getElementById('logOperations').checked = settings.logOperations !== false;
-                    document.getElementById('defaultSampleSize').value = settings.defaultSampleSize || 10;
-                })
-                .withFailureHandler(function(error) {
-                    document.getElementById('loading').style.display = 'none';
-                    showAlert('Error loading settings: ' + error.message, 'error');
-                })
-                .getSettings();
-        });
+    function showMessage(text, type) {
+      byId('status').innerHTML = text ? '<div class="message ' + escapeHtml(type) + '">' + escapeHtml(text) + '</div>' : '';
+    }
 
-        function showAlert(message, type) {
-            var container = document.getElementById('alertContainer');
-            container.innerHTML = '<div class="alert ' + type + '">' + escapeHtml(message) + '</div>';
-            setTimeout(function() { container.innerHTML = ''; }, 5000);
-        }
+    function fill(settings) {
+      byId('autoBackup').checked = settings.autoBackup;
+      byId('backupsToKeep').value = settings.backupsToKeep;
+      byId('confirmActions').checked = settings.confirmActions;
+      byId('logOperations').checked = settings.logOperations;
+      byId('defaultSampleSize').value = settings.defaultSampleSize;
+      byId('backupsToKeep').disabled = !settings.autoBackup;
+    }
 
-        function save() {
-            var sampleSize = parseInt(document.getElementById('defaultSampleSize').value, 10);
-            if (isNaN(sampleSize) || sampleSize < 1 || sampleSize > 50) {
-                showAlert('Sample size must be between 1 and 50.', 'error');
-                return;
-            }
+    function save(event) {
+      event.preventDefault();
+      const settings = {
+        autoBackup: byId('autoBackup').checked,
+        backupsToKeep: Number(byId('backupsToKeep').value),
+        confirmActions: byId('confirmActions').checked,
+        logOperations: byId('logOperations').checked,
+        defaultSampleSize: Number(byId('defaultSampleSize').value)
+      };
+      byId('save-btn').disabled = true;
+      google.script.run
+        .withSuccessHandler(function (result) {
+          byId('save-btn').disabled = false;
+          fill(result.settings);
+          showMessage(result.message, 'success');
+          google.script.host.close();
+        })
+        .withFailureHandler(function (error) {
+          byId('save-btn').disabled = false;
+          showMessage(error && error.message ? error.message : String(error), 'error');
+        })
+        .saveSettings(settings);
+    }
 
-            var settings = {
-                autoBackup: document.getElementById('autoBackup').checked,
-                confirmActions: document.getElementById('confirmActions').checked,
-                logOperations: document.getElementById('logOperations').checked,
-                defaultSampleSize: sampleSize
-            };
+    byId('settings-form').addEventListener('submit', save);
+    byId('cancel-btn').addEventListener('click', function () {
+      google.script.host.close();
+    });
+    byId('autoBackup').addEventListener('change', function () {
+      byId('backupsToKeep').disabled = !byId('autoBackup').checked;
+    });
 
-            var btn = document.getElementById('saveBtn');
-            btn.disabled = true;
-
-            google.script.run
-                .withSuccessHandler(function(result) {
-                    btn.disabled = false;
-                    if (result && result.success) {
-                        showAlert('Settings saved.', 'success');
-                    } else {
-                        showAlert('Error saving settings: ' + (result ? result.error : 'Unknown error'), 'error');
-                    }
-                })
-                .withFailureHandler(function(error) {
-                    btn.disabled = false;
-                    showAlert('Error saving settings: ' + error.message, 'error');
-                })
-                .saveSettings(settings);
-        }
-    </script>
+    google.script.run
+      .withSuccessHandler(function (settings) {
+        fill(settings);
+        showMessage('', '');
+        byId('settings-form').classList.remove('hidden');
+      })
+      .withFailureHandler(function (error) {
+        showMessage('Could not load the settings: ' + (error && error.message ? error.message : String(error)), 'error');
+      })
+      .getSettings();
+  </script>
 </body>
 </html>
