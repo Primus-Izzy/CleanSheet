@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <title>CleanSheet Settings</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Google Sans', sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #202124;
+            background-color: #ffffff;
+        }
+
+        .container { padding: 16px; }
+
+        .header {
+            text-align: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e8eaed;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            font-weight: 500;
+            color: #1a73e8;
+        }
+
+        .form-group { margin-bottom: 12px; }
+
+        label.checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #3c4043;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 4px;
+            font-weight: 500;
+            color: #3c4043;
+            font-size: 13px;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        input:focus { outline: none; border-color: #1a73e8; box-shadow: 0 0 0 1px #1a73e8; }
+
+        .btn {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .btn:hover { background: #1557b0; }
+        .btn:disabled { background: #f1f3f4; color: #5f6368; cursor: not-allowed; }
+
+        .btn-secondary {
+            background: white;
+            color: #1a73e8;
+            border: 1px solid #dadce0;
+        }
+
+        .btn-secondary:hover { background: #f8f9fa; }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            margin-top: 16px;
+        }
+
+        .alert {
+            padding: 10px 14px;
+            border-radius: 4px;
+            margin-bottom: 12px;
+            font-size: 13px;
+        }
+
+        .alert.success { background: #e6f4ea; color: #137333; }
+        .alert.error { background: #fce8e6; color: #d93025; }
+
+        .help-text { font-size: 12px; color: #5f6368; margin-top: 2px; }
+
+        .loading { text-align: center; padding: 20px; color: #5f6368; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>CleanSheet Settings</h1>
+        </div>
+
+        <div id="alertContainer"></div>
+        <div class="loading" id="loading">Loading settings...</div>
+
+        <div id="settingsForm" style="display: none;">
+            <div class="form-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="confirmActions">
+                    Ask for confirmation before destructive actions
+                </label>
+            </div>
+
+            <div class="form-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="logOperations">
+                    Log cleaning operations to history
+                </label>
+            </div>
+
+            <div class="form-group">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="autoBackup">
+                    Enable automatic backup flag
+                </label>
+            </div>
+
+            <div class="form-group">
+                <label for="defaultSampleSize">Preview Sample Size (rows)</label>
+                <input type="number" id="defaultSampleSize" min="1" max="50">
+                <div class="help-text">Number of rows shown when previewing cleaning rules.</div>
+            </div>
+
+            <div class="actions">
+                <button class="btn btn-secondary" onclick="google.script.host.close()">Cancel</button>
+                <button class="btn" id="saveBtn" onclick="save()">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function escapeHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            google.script.run
+                .withSuccessHandler(function(settings) {
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('settingsForm').style.display = 'block';
+
+                    document.getElementById('autoBackup').checked = settings.autoBackup === true;
+                    document.getElementById('confirmActions').checked = settings.confirmActions !== false;
+                    document.getElementById('logOperations').checked = settings.logOperations !== false;
+                    document.getElementById('defaultSampleSize').value = settings.defaultSampleSize || 10;
+                })
+                .withFailureHandler(function(error) {
+                    document.getElementById('loading').style.display = 'none';
+                    showAlert('Error loading settings: ' + error.message, 'error');
+                })
+                .getSettings();
+        });
+
+        function showAlert(message, type) {
+            var container = document.getElementById('alertContainer');
+            container.innerHTML = '<div class="alert ' + type + '">' + escapeHtml(message) + '</div>';
+            setTimeout(function() { container.innerHTML = ''; }, 5000);
+        }
+
+        function save() {
+            var sampleSize = parseInt(document.getElementById('defaultSampleSize').value, 10);
+            if (isNaN(sampleSize) || sampleSize < 1 || sampleSize > 50) {
+                showAlert('Sample size must be between 1 and 50.', 'error');
+                return;
+            }
+
+            var settings = {
+                autoBackup: document.getElementById('autoBackup').checked,
+                confirmActions: document.getElementById('confirmActions').checked,
+                logOperations: document.getElementById('logOperations').checked,
+                defaultSampleSize: sampleSize
+            };
+
+            var btn = document.getElementById('saveBtn');
+            btn.disabled = true;
+
+            google.script.run
+                .withSuccessHandler(function(result) {
+                    btn.disabled = false;
+                    if (result && result.success) {
+                        showAlert('Settings saved.', 'success');
+                    } else {
+                        showAlert('Error saving settings: ' + (result ? result.error : 'Unknown error'), 'error');
+                    }
+                })
+                .withFailureHandler(function(error) {
+                    btn.disabled = false;
+                    showAlert('Error saving settings: ' + error.message, 'error');
+                })
+                .saveSettings(settings);
+        }
+    </script>
+</body>
+</html>

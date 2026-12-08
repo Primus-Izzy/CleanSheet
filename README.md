@@ -19,6 +19,18 @@ CleanSheet is a Google Sheets add-on designed to help users quickly clean and st
 *   **Empty Row/Column Remover:**
     *   Identify and remove entirely empty rows or columns.
 
+*   **Near-Duplicate Finder:**
+    *   Finds rows that are nearly, but not exactly, the same — "Acme Ltd" and
+        "Acme Limited" survive an ordinary dedupe and go on being counted as two
+        customers. Compares one column using four similarity metrics and writes
+        the pairs to a sheet for review. It never deletes: which of two
+        near-identical rows to keep is a judgement about the data.
+*   **Data Quality Check:**
+    *   Reports what cleaning cannot fix — an address with no @, a date that
+        never existed, a negative quantity, an invisible space that survives
+        every trim and still breaks lookups. Writes each one with its cell
+        reference and the reason, and changes nothing.
+
 ## 3. Technical Stack
 
 *   **Backend:** Google Apps Script, leveraging `SpreadsheetApp` methods like `removeDuplicates()` and custom functions for other cleaning tasks.
