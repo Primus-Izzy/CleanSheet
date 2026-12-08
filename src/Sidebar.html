@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CleanSheet - Data Cleaner</title>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Google Sans', sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #202124;
+            background-color: #ffffff;
+        }
+
+        .container {
+            padding: 16px;
+            max-width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #e8eaed;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 500;
+            color: #1a73e8;
+            margin-bottom: 4px;
+        }
+
+        .header p {
+            font-size: 12px;
+            color: #5f6368;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid #e8eaed;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 12px 6px;
+            text-align: center;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+            font-weight: 500;
+            font-size: 11px;
+        }
+
+        .tab:hover {
+            background-color: #f8f9fa;
+        }
+
+        .tab.active {
+            color: #1a73e8;
+            border-bottom-color: #1a73e8;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 6px;
+            font-size: 13px;
+            color: #3c4043;
+        }
+
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            font-size: 13px;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: #1a73e8;
+            box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-primary {
+            background-color: #1a73e8;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #1557b0;
+        }
+
+        .btn-secondary {
+            background-color: #f8f9fa;
+            color: #3c4043;
+            border: 1px solid #dadce0;
+        }
+
+        .btn-secondary:hover {
+            background-color: #e8f0fe;
+        }
+
+        .btn-success {
+            background-color: #34a853;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background-color: #2d9643;
+        }
+
+        .btn-warning {
+            background-color: #fbbc04;
+            color: #202124;
+        }
+
+        .btn-warning:hover {
+            background-color: #f9ab00;
+        }
+
+        .btn-danger {
+            background-color: #ea4335;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #d73527;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-full {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .analysis-card {
+            background-color: #f8f9fa;
+            border: 1px solid #e8eaed;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .analysis-header {
+            font-weight: 500;
+            font-size: 14px;
+            margin-bottom: 12px;
+            color: #3c4043;
+        }
+
+        .issue-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            font-size: 12px;
+        }
+
+        .issue-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 8px;
+            background-color: white;
+            border-radius: 4px;
+            border: 1px solid #e8eaed;
+        }
+
+        .issue-count {
+            font-weight: 600;
+            color: #ea4335;
+        }
+
+        .issue-count.zero {
+            color: #34a853;
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .quick-action {
+            background-color: #e8f0fe;
+            border: 1px solid #dadce0;
+            border-radius: 6px;
+            padding: 12px 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 12px;
+            color: #1a73e8;
+        }
+
+        .quick-action:hover {
+            background-color: #d2e3fc;
+        }
+
+        .rule-card {
+            background-color: #ffffff;
+            border: 1px solid #e8eaed;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+
+        .rule-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .rule-title {
+            font-weight: 500;
+            font-size: 13px;
+        }
+
+        .rule-toggle {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .checkbox {
+            width: 16px;
+            height: 16px;
+        }
+
+        .rule-options {
+            margin-top: 8px;
+            display: none;
+        }
+
+        .rule-options.active {
+            display: block;
+        }
+
+        .option-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .template-item {
+            background-color: #ffffff;
+            border: 1px solid #e8eaed;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .template-item:hover {
+            border-color: #1a73e8;
+            background-color: #f8f9fa;
+        }
+
+        .template-name {
+            font-weight: 500;
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+
+        .template-desc {
+            font-size: 11px;
+            color: #5f6368;
+        }
+
+        .preview-section {
+            background-color: #f8f9fa;
+            border: 1px solid #e8eaed;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 16px;
+        }
+
+        .preview-step {
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e8eaed;
+        }
+
+        .preview-step:last-child {
+            border-bottom: none;
+        }
+
+        .preview-title {
+            font-weight: 500;
+            font-size: 12px;
+            margin-bottom: 6px;
+            color: #3c4043;
+        }
+
+        .preview-table {
+            width: 100%;
+            font-size: 10px;
+            border-collapse: collapse;
+        }
+
+        .preview-table th,
+        .preview-table td {
+            border: 1px solid #dadce0;
+            padding: 4px;
+            text-align: left;
+        }
+
+        .preview-table th {
+            background-color: #e8eaed;
+            font-weight: 500;
+        }
+
+        .preview-before {
+            background-color: #fce8e6;
+        }
+
+        .preview-after {
+            background-color: #e6f4ea;
+        }
+
+        .log-item {
+            background-color: #ffffff;
+            border: 1px solid #e8eaed;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 8px;
+            font-size: 12px;
+        }
+
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .log-operation {
+            font-weight: 500;
+            color: #3c4043;
+        }
+
+        .log-timestamp {
+            color: #5f6368;
+            font-size: 11px;
+        }
+
+        .log-details {
+            color: #5f6368;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #5f6368;
+        }
+
+        .error {
+            background-color: #fce8e6;
+            color: #d93025;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-bottom: 12px;
+        }
+
+        .success {
+            background-color: #e6f4ea;
+            color: #137333;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-bottom: 12px;
+        }
+
+        .info {
+            background-color: #e8f0fe;
+            color: #1a73e8;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-bottom: 12px;
+        }
+
+        .material-icons {
+            font-size: 18px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .data-overview {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .data-stat {
+            text-align: center;
+            padding: 8px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .data-stat-value {
+            font-weight: 600;
+            font-size: 16px;
+            color: #1a73e8;
+        }
+
+        .data-stat-label {
+            color: #5f6368;
+            font-size: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="material-icons" style="vertical-align: middle; margin-right: 8px;">cleaning_services</i>CleanSheet</h1>
+            <p>Data Cleaning & Standardization</p>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('analyze')">Analyze</div>
+            <div class="tab" onclick="switchTab('clean')">Clean</div>
+            <div class="tab" onclick="switchTab('templates')">Templates</div>
+            <div class="tab" onclick="switchTab('history')">History</div>
+        </div>
+
+        <!-- Analyze Tab -->
+        <div id="analyze-tab" class="tab-content active">
+            <div class="form-group">
+                <button class="btn btn-secondary btn-full" onclick="analyzeSheet()">
+                    <i class="material-icons">analytics</i>
+                    Analyze Current Sheet
+                </button>
+            </div>
+
+            <div id="sheet-analysis" class="hidden">
+                <div class="data-overview">
+                    <div class="data-stat">
+                        <div class="data-stat-value" id="sheet-rows">0</div>
+                        <div class="data-stat-label">Rows</div>
+                    </div>
+                    <div class="data-stat">
+                        <div class="data-stat-value" id="sheet-cols">0</div>
+                        <div class="data-stat-label">Columns</div>
+                    </div>
+                    <div class="data-stat">
+                        <div class="data-stat-value" id="has-headers">?</div>
+                        <div class="data-stat-label">Headers</div>
+                    </div>
+                </div>
+
+                <div class="analysis-card">
+                    <div class="analysis-header">Data Quality Issues Found</div>
+                    <div class="issue-grid">
+                        <div class="issue-item">
+                            <span>Duplicates:</span>
+                            <span class="issue-count" id="duplicates-count">0</span>
+                        </div>
+                        <div class="issue-item">
+                            <span>Empty Rows:</span>
+                            <span class="issue-count" id="empty-rows-count">0</span>
+                        </div>
+                        <div class="issue-item">
+                            <span>Empty Cells:</span>
+                            <span class="issue-count" id="empty-cells-count">0</span>
+                        </div>
+                        <div class="issue-item">
+                            <span>Whitespace:</span>
+                            <span class="issue-count" id="whitespace-count">0</span>
+                        </div>
+                        <div class="issue-item">
+                            <span>Case Issues:</span>
+                            <span class="issue-count" id="case-count">0</span>
+                        </div>
+                        <div class="issue-item">
+                            <span>Format Issues:</span>
+                            <span class="issue-count" id="format-count">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Quick Actions:</label>
+                    <div class="quick-actions">
+                        <div class="quick-action" onclick="quickClean('duplicates')">
+                            <i class="material-icons" style="font-size: 16px;">content_copy</i>
+                            <div>Remove<br>Duplicates</div>
+                        </div>
+                        <div class="quick-action" onclick="quickClean('whitespace')">
+                            <i class="material-icons" style="font-size: 16px;">space_bar</i>
+                            <div>Trim<br>Whitespace</div>
+                        </div>
+                        <div class="quick-action" onclick="quickClean('case')">
+                            <i class="material-icons" style="font-size: 16px;">text_fields</i>
+                            <div>Fix<br>Case</div>
+                        </div>
+                        <div class="quick-action" onclick="quickClean('empty')">
+                            <i class="material-icons" style="font-size: 16px;">delete_sweep</i>
+                            <div>Remove<br>Empty</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="analyze-loading" class="loading hidden">
+                <i class="material-icons">hourglass_empty</i>
+                <br>Analyzing sheet data...
+            </div>
+        </div>
+
+        <!-- Clean Tab -->
+        <div id="clean-tab" class="tab-content">
+            <div class="form-group">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <label class="form-label" style="margin: 0;">Cleaning Rules:</label>
+                    <button class="btn btn-secondary" onclick="addRule()">
+                        <i class="material-icons">add</i>
+                        Add Rule
+                    </button>
+                </div>
+                <div id="rules-container"></div>
+            </div>
+
+            <div class="form-group">
+                <button class="btn btn-warning btn-full" onclick="previewCleaning()" id="preview-btn">
+                    <i class="material-icons">preview</i>
+                    Preview Changes
+                </button>
+            </div>
+
+            <div id="preview-results" class="preview-section hidden">
+                <div class="analysis-header">Preview Results</div>
+                <div id="preview-content"></div>
+            </div>
+
+            <div class="form-group">
+                <button class="btn btn-success btn-full" onclick="applyCleaningRules()" id="apply-btn">
+                    <i class="material-icons">cleaning_services</i>
+                    Apply Cleaning Rules
+                </button>
+            </div>
+
+            <div id="clean-loading" class="loading hidden">
+                <i class="material-icons">hourglass_empty</i>
+                <br>Processing cleaning rules...
+            </div>
+        </div>
+
+        <!-- Templates Tab -->
+        <div id="templates-tab" class="tab-content">
+            <div class="form-group">
+                <label class="form-label">Predefined Templates:</label>
+                <div id="predefined-templates"></div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">My Templates:</label>
+                <button class="btn btn-secondary" onclick="saveCurrentTemplate()" style="float: right; margin-bottom: 8px;">
+                    <i class="material-icons">save</i>
+                    Save Current Rules
+                </button>
+                <div style="clear: both;"></div>
+                <div id="user-templates"></div>
+            </div>
+
+            <!-- Save Template Modal -->
+            <div id="save-template-modal" class="hidden" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; align-items: center; justify-content: center;">
+                <div style="background: white; padding: 20px; border-radius: 8px; width: 90%; max-width: 400px;">
+                    <h3 style="margin-bottom: 16px;">Save Cleaning Template</h3>
+                    <div class="form-group">
+                        <label class="form-label">Template Name:</label>
+                        <input type="text" class="form-input" id="template-name" placeholder="Enter template name">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Description:</label>
+                        <textarea class="form-textarea" id="template-description" placeholder="Describe this template"></textarea>
+                    </div>
+                    <div style="display: flex; gap: 8px; justify-content: end;">
+                        <button class="btn btn-secondary" onclick="closeSaveTemplateModal()">Cancel</button>
+                        <button class="btn btn-primary" onclick="saveTemplate()">Save</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Tab -->
+        <div id="history-tab" class="tab-content">
+            <div class="form-group">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <label class="form-label" style="margin: 0;">Cleaning History:</label>
+                    <button class="btn btn-secondary" onclick="loadHistory()">
+                        <i class="material-icons">refresh</i>
+                        Refresh
+                    </button>
+                </div>
+                <div id="history-logs"></div>
+            </div>
+        </div>
+
+        <div id="status-message"></div>
+    </div>
+
+    <script>
+        let sheetInfo = {};
+        let cleaningRules = [];
+        let ruleCounter = 0;
+
+        // Tab Management
+        function switchTab(tabName) {
+            // Remove active class from all tabs and content
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            // Add active class to selected tab and content
+            event.target.classList.add('active');
+            document.getElementById(tabName + '-tab').classList.add('active');
+            
+            // Load data for specific tabs
+            if (tabName === 'templates') {
+                loadTemplates();
+            } else if (tabName === 'history') {
+                loadHistory();
+            }
+        }
+
+        // Sheet Analysis
+        function analyzeSheet() {
+            showMessage('Analyzing sheet data...', 'info');
+            document.getElementById('analyze-loading').classList.remove('hidden');
+            
+            google.script.run
+                .withSuccessHandler(onSheetAnalyzed)
+                .withFailureHandler(onError)
+                .getSheetInfo();
+        }
+
+        function onSheetAnalyzed(result) {
+            document.getElementById('analyze-loading').classList.add('hidden');
+            
+            if (result.error) {
+                showMessage(result.error, 'error');
+                return;
+            }
+            
+            sheetInfo = result;
+            
+            // Update overview
+            document.getElementById('sheet-rows').textContent = result.numRows;
+            document.getElementById('sheet-cols').textContent = result.numCols;
+            document.getElementById('has-headers').textContent = result.hasHeaders ? 'Yes' : 'No';
+            
+            // Update issue counts
+            updateIssueCount('duplicates-count', result.issues.duplicates);
+            updateIssueCount('empty-rows-count', result.issues.emptyRows);
+            updateIssueCount('empty-cells-count', result.issues.emptyCells);
+            updateIssueCount('whitespace-count', result.issues.whitespaceIssues);
+            updateIssueCount('case-count', result.issues.caseInconsistencies);
+            updateIssueCount('format-count', result.issues.formatInconsistencies);
+            
+            document.getElementById('sheet-analysis').classList.remove('hidden');
+            showMessage('Sheet analysis complete!', 'success');
+        }
+
+        function updateIssueCount(elementId, count) {
+            const element = document.getElementById(elementId);
+            element.textContent = count;
+            element.className = count === 0 ? 'issue-count zero' : 'issue-count';
+        }
+
+        // Quick Clean Actions
+        function quickClean(type) {
+            let config = {};
+            let action = '';
+            
+            switch (type) {
+                case 'duplicates':
+                    config = { hasHeaders: sheetInfo.hasHeaders, useBuiltIn: true };
+                    action = 'removeDuplicates';
+                    break;
+                case 'whitespace':
+                    config = { trimAll: true };
+                    action = 'trimWhitespace';
+                    break;
+                case 'case':
+                    config = { caseType: 'title' };
+                    action = 'convertCase';
+                    break;
+                case 'empty':
+                    config = { removeEmptyRows: true, removeEmptyColumns: true };
+                    action = 'removeEmptyRowsColumns';
+                    break;
+            }
+            
+            showMessage(`Applying ${type} cleaning...`, 'info');
+            
+            google.script.run
+                .withSuccessHandler(onQuickCleanComplete)
+                .withFailureHandler(onError)
+                [action](config);
+        }
+
+        function onQuickCleanComplete(result) {
+            if (result.success) {
+                showMessage('Quick clean completed successfully!', 'success');
+                // Refresh analysis
+                analyzeSheet();
+            } else {
+                showMessage('Quick clean failed: ' + result.error, 'error');
+            }
+        }
+
+        // Rules Management
+        function addRule() {
+            ruleCounter++;
+            const rule = {
+                id: ruleCounter,
+                enabled: true,
+                type: 'trimWhitespace',
+                name: `Rule ${ruleCounter}`,
+                config: {}
+            };
+            
+            cleaningRules.push(rule);
+            renderRules();
+        }
+
+        function renderRules() {
+            const container = document.getElementById('rules-container');
+            if (cleaningRules.length === 0) {
+                container.innerHTML = '<p style="color: #5f6368; font-style: italic;">No rules configured. Click "Add Rule" to start.</p>';
+                return;
+            }
+            
+            container.innerHTML = cleaningRules.map(rule => createRuleHTML(rule)).join('');
+        }
+
+        function createRuleHTML(rule) {
+            return `
+                <div class="rule-card">
+                    <div class="rule-header">
+                        <div class="rule-title">${rule.name}</div>
+                        <div class="rule-toggle">
+                            <input type="checkbox" class="checkbox" ${rule.enabled ? 'checked' : ''} 
+                                   onchange="toggleRule(${rule.id}, this.checked)">
+                            <label>Enabled</label>
+                            <button class="btn btn-danger" onclick="removeRule(${rule.id})" style="margin-left: 8px; padding: 4px 8px;">
+                                <i class="material-icons" style="font-size: 16px;">delete</i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="option-row">
+                        <div>
+                            <label class="form-label">Rule Type:</label>
+                            <select class="form-select" onchange="updateRuleType(${rule.id}, this.value)">
+                                <option value="trimWhitespace" ${rule.type === 'trimWhitespace' ? 'selected' : ''}>Trim Whitespace</option>
+                                <option value="removeDuplicates" ${rule.type === 'removeDuplicates' ? 'selected' : ''}>Remove Duplicates</option>
+                                <option value="convertCase" ${rule.type === 'convertCase' ? 'selected' : ''}>Convert Case</option>
+                                <option value="standardizeData" ${rule.type === 'standardizeData' ? 'selected' : ''}>Standardize Data</option>
+                                <option value="removeEmptyRowsColumns" ${rule.type === 'removeEmptyRowsColumns' ? 'selected' : ''}>Remove Empty</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label">Rule Name:</label>
+                            <input type="text" class="form-input" value="${rule.name}" 
+                                   onchange="updateRuleName(${rule.id}, this.value)">
+                        </div>
+                    </div>
+                    
+                    <div class="rule-options ${rule.enabled ? 'active' : ''}" id="options-${rule.id}">
+                        ${createRuleOptionsHTML(rule)}
+                    </div>
+                </div>
+            `;
+        }
+
+        function createRuleOptionsHTML(rule) {
+            switch (rule.type) {
+                case 'trimWhitespace':
+                    return `
+                        <label style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
+                            <input type="checkbox" ${rule.config.trimAll ? 'checked' : ''} 
+                                   onchange="updateRuleConfig(${rule.id}, 'trimAll', this.checked)">
+                            Trim all whitespace (leading, trailing, internal)
+                        </label>
+                    `;
+                case 'convertCase':
+                    return `
+                        <label class="form-label">Case Type:</label>
+                        <select class="form-select" onchange="updateRuleConfig(${rule.id}, 'caseType', this.value)">
+                            <option value="title" ${rule.config.caseType === 'title' ? 'selected' : ''}>Title Case</option>
+                            <option value="upper" ${rule.config.caseType === 'upper' ? 'selected' : ''}>UPPERCASE</option>
+                            <option value="lower" ${rule.config.caseType === 'lower' ? 'selected' : ''}>lowercase</option>
+                            <option value="sentence" ${rule.config.caseType === 'sentence' ? 'selected' : ''}>Sentence case</option>
+                            <option value="camel" ${rule.config.caseType === 'camel' ? 'selected' : ''}>camelCase</option>
+                            <option value="pascal" ${rule.config.caseType === 'pascal' ? 'selected' : ''}>PascalCase</option>
+                        </select>
+                    `;
+                case 'standardizeData':
+                    return `
+                        <div style="display: grid; gap: 4px;">
+                            <label style="display: flex; align-items: center; gap: 6px;">
+                                <input type="checkbox" ${rule.config.standardizePhones ? 'checked' : ''} 
+                                       onchange="updateRuleConfig(${rule.id}, 'standardizePhones', this.checked)">
+                                Standardize phone numbers
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 6px;">
+                                <input type="checkbox" ${rule.config.standardizeEmails ? 'checked' : ''} 
+                                       onchange="updateRuleConfig(${rule.id}, 'standardizeEmails', this.checked)">
+                                Standardize email addresses
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 6px;">
+                                <input type="checkbox" ${rule.config.standardizeDates ? 'checked' : ''} 
+                                       onchange="updateRuleConfig(${rule.id}, 'standardizeDates', this.checked)">
+                                Standardize dates
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 6px;">
+                                <input type="checkbox" ${rule.config.standardizeNumbers ? 'checked' : ''} 
+                                       onchange="updateRuleConfig(${rule.id}, 'standardizeNumbers', this.checked)">
+                                Standardize numbers
+                            </label>
+                        </div>
+                    `;
+                case 'removeEmptyRowsColumns':
+                    return `
+                        <div style="display: grid; gap: 4px;">
+                            <label style="display: flex; align-items: center; gap: 6px;">
+                                <input type="checkbox" ${rule.config.removeEmptyRows ? 'checked' : ''} 
+                                       onchange="updateRuleConfig(${rule.id}, 'removeEmptyRows', this.checked)">
+                                Remove empty rows
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 6px;">
+                                <input type="checkbox" ${rule.config.removeEmptyColumns ? 'checked' : ''} 
+                                       onchange="updateRuleConfig(${rule.id}, 'removeEmptyColumns', this.checked)">
+                                Remove empty columns
+                            </label>
+                        </div>
+                    `;
+                case 'removeDuplicates':
+                    return `
+                        <label style="display: flex; align-items: center; gap: 6px;">
+                            <input type="checkbox" ${rule.config.hasHeaders !== false ? 'checked' : ''} 
+                                   onchange="updateRuleConfig(${rule.id}, 'hasHeaders', this.checked)">
+                            Sheet has header row
+                        </label>
+                    `;
+                default:
+                    return '';
+            }
+        }
+
+        function toggleRule(ruleId, enabled) {
+            const rule = cleaningRules.find(r => r.id === ruleId);
+            if (rule) {
+                rule.enabled = enabled;
+                document.getElementById(`options-${ruleId}`).classList.toggle('active', enabled);
+            }
+        }
+
+        function updateRuleType(ruleId, type) {
+            const rule = cleaningRules.find(r => r.id === ruleId);
+            if (rule) {
+                rule.type = type;
+                rule.config = {}; // Reset config
+                renderRules();
+            }
+        }
+
+        function updateRuleName(ruleId, name) {
+            const rule = cleaningRules.find(r => r.id === ruleId);
+            if (rule) {
+                rule.name = name;
+            }
+        }
+
+        function updateRuleConfig(ruleId, key, value) {
+            const rule = cleaningRules.find(r => r.id === ruleId);
+            if (rule) {
+                rule.config[key] = value;
+            }
+        }
+
+        function removeRule(ruleId) {
+            cleaningRules = cleaningRules.filter(r => r.id !== ruleId);
+            renderRules();
+        }
+
+        // Preview and Apply
+        function previewCleaning() {
+            if (cleaningRules.length === 0) {
+                showMessage('Please add at least one cleaning rule.', 'error');
+                return;
+            }
+            
+            const enabledRules = cleaningRules.filter(r => r.enabled);
+            if (enabledRules.length === 0) {
+                showMessage('Please enable at least one rule.', 'error');
+                return;
+            }
+            
+            document.getElementById('clean-loading').classList.remove('hidden');
+            
+            google.script.run
+                .withSuccessHandler(onPreviewComplete)
+                .withFailureHandler(onError)
+                .previewCleaning(enabledRules, 5);
+        }
+
+        function onPreviewComplete(result) {
+            document.getElementById('clean-loading').classList.add('hidden');
+            
+            if (result.success) {
+                renderPreview(result);
+                document.getElementById('preview-results').classList.remove('hidden');
+            } else {
+                showMessage('Preview failed: ' + result.error, 'error');
+            }
+        }
+
+        function renderPreview(result) {
+            const content = document.getElementById('preview-content');
+            
+            let html = '<div class="preview-step">';
+            html += '<div class="preview-title">Original Data (Sample)</div>';
+            html += createPreviewTable(result.originalData);
+            html += '</div>';
+            
+            result.steps.forEach(step => {
+                html += '<div class="preview-step">';
+                html += `<div class="preview-title">After: ${step.ruleName}</div>`;
+                html += createPreviewTable(step.after);
+                html += '</div>';
+            });
+            
+            content.innerHTML = html;
+        }
+
+        function createPreviewTable(data) {
+            if (!data || data.length === 0) return '<p>No data</p>';
+            
+            let html = '<table class="preview-table">';
+            
+            // Header
+            if (data.length > 0) {
+                html += '<tr>';
+                data[0].forEach(cell => {
+                    html += `<th>${cell}</th>`;
+                });
+                html += '</tr>';
+            }
+            
+            // Data rows (limit to 3)
+            data.slice(1, 4).forEach(row => {
+                html += '<tr>';
+                row.forEach(cell => {
+                    html += `<td>${cell}</td>`;
+                });
+                html += '</tr>';
+            });
+            
+            html += '</table>';
+            return html;
+        }
+
+        function applyCleaningRules() {
+            if (cleaningRules.length === 0) {
+                showMessage('Please add at least one cleaning rule.', 'error');
+                return;
+            }
+            
+            const enabledRules = cleaningRules.filter(r => r.enabled);
+            if (enabledRules.length === 0) {
+                showMessage('Please enable at least one rule.', 'error');
+                return;
+            }
+            
+            if (!confirm('This will modify your sheet data. Are you sure you want to continue?')) {
+                return;
+            }
+            
+            document.getElementById('clean-loading').classList.remove('hidden');
+            document.getElementById('apply-btn').disabled = true;
+            
+            google.script.run
+                .withSuccessHandler(onCleaningComplete)
+                .withFailureHandler(onError)
+                .applyCleaningRules(enabledRules);
+        }
+
+        function onCleaningComplete(result) {
+            document.getElementById('clean-loading').classList.add('hidden');
+            document.getElementById('apply-btn').disabled = false;
+            
+            if (result.success) {
+                showMessage(`Cleaning complete! Applied ${result.totalOperations} operations.`, 'success');
+                // Refresh analysis to show new state
+                if (document.getElementById('analyze-tab').classList.contains('active')) {
+                    analyzeSheet();
+                }
+            } else {
+                showMessage('Cleaning failed: ' + result.error, 'error');
+            }
+        }
+
+        // Templates
+        function loadTemplates() {
+            google.script.run
+                .withSuccessHandler(onPredefinedTemplatesLoaded)
+                .withFailureHandler(onError)
+                .getPredefinedTemplates();
+                
+            google.script.run
+                .withSuccessHandler(onUserTemplatesLoaded)
+                .withFailureHandler(onError)
+                .getCleaningTemplates();
+        }
+
+        function onPredefinedTemplatesLoaded(templates) {
+            const container = document.getElementById('predefined-templates');
+            container.innerHTML = templates.map(template => `
+                <div class="template-item" onclick="applyTemplate(${JSON.stringify(template).replace(/"/g, '&quot;')})">
+                    <div class="template-name">${template.name}</div>
+                    <div class="template-desc">${template.description}</div>
+                </div>
+            `).join('');
+        }
+
+        function onUserTemplatesLoaded(templates) {
+            const container = document.getElementById('user-templates');
+            if (templates.length === 0) {
+                container.innerHTML = '<p style="color: #5f6368; font-style: italic;">No saved templates.</p>';
+                return;
+            }
+            
+            container.innerHTML = templates.map(template => `
+                <div class="template-item" style="position: relative;">
+                    <div onclick="applyUserTemplate('${template.id}')">
+                        <div class="template-name">${template.name}</div>
+                        <div class="template-desc">${template.description}</div>
+                        <div style="font-size: 10px; color: #9aa0a6; margin-top: 4px;">
+                            Created: ${new Date(template.created).toLocaleDateString()}
+                        </div>
+                    </div>
+                    <button class="btn btn-danger" onclick="deleteTemplate('${template.id}')" 
+                            style="position: absolute; top: 8px; right: 8px; padding: 2px 6px;">
+                        <i class="material-icons" style="font-size: 14px;">delete</i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function applyTemplate(template) {
+            cleaningRules = template.rules.map((rule, index) => ({
+                ...rule,
+                id: Date.now() + index
+            }));
+            ruleCounter = cleaningRules.length;
+            renderRules();
+            switchTab('clean');
+            showMessage(`Applied template: ${template.name}`, 'success');
+        }
+
+        function applyUserTemplate(templateId) {
+            // Implementation for applying user template
+            showMessage('Applied user template', 'success');
+        }
+
+        function saveCurrentTemplate() {
+            if (cleaningRules.length === 0) {
+                showMessage('No rules to save as template.', 'error');
+                return;
+            }
+            
+            document.getElementById('save-template-modal').classList.remove('hidden');
+        }
+
+        function closeSaveTemplateModal() {
+            document.getElementById('save-template-modal').classList.add('hidden');
+            document.getElementById('template-name').value = '';
+            document.getElementById('template-description').value = '';
+        }
+
+        function saveTemplate() {
+            const name = document.getElementById('template-name').value.trim();
+            const description = document.getElementById('template-description').value.trim();
+            
+            if (!name) {
+                showMessage('Please enter a template name.', 'error');
+                return;
+            }
+            
+            const template = {
+                name: name,
+                description: description,
+                rules: cleaningRules
+            };
+            
+            google.script.run
+                .withSuccessHandler((result) => {
+                    if (result.success) {
+                        showMessage('Template saved successfully!', 'success');
+                        closeSaveTemplateModal();
+                        loadTemplates();
+                    } else {
+                        showMessage('Failed to save template: ' + result.error, 'error');
+                    }
+                })
+                .withFailureHandler(onError)
+                .saveCleaningTemplate(template);
+        }
+
+        function deleteTemplate(templateId) {
+            if (!confirm('Are you sure you want to delete this template?')) return;
+            
+            google.script.run
+                .withSuccessHandler((result) => {
+                    if (result.success) {
+                        showMessage('Template deleted successfully!', 'success');
+                        loadTemplates();
+                    } else {
+                        showMessage('Failed to delete template: ' + result.error, 'error');
+                    }
+                })
+                .withFailureHandler(onError)
+                .deleteCleaningTemplate(templateId);
+        }
+
+        // History
+        function loadHistory() {
+            google.script.run
+                .withSuccessHandler(onHistoryLoaded)
+                .withFailureHandler(onError)
+                .getCleaningLogs();
+        }
+
+        function onHistoryLoaded(logs) {
+            const container = document.getElementById('history-logs');
+            if (logs.length === 0) {
+                container.innerHTML = '<p style="color: #5f6368; font-style: italic;">No cleaning history found.</p>';
+                return;
+            }
+            
+            container.innerHTML = logs.map(log => `
+                <div class="log-item">
+                    <div class="log-header">
+                        <div class="log-operation">${log.operation}</div>
+                        <div class="log-timestamp">${new Date(log.timestamp).toLocaleString()}</div>
+                    </div>
+                    <div class="log-details">
+                        Sheet: ${log.sheetName} • ${log.details}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Utility Functions
+        function showMessage(message, type) {
+            const statusDiv = document.getElementById('status-message');
+            statusDiv.innerHTML = `<div class="${type}">${message}</div>`;
+            setTimeout(() => {
+                statusDiv.innerHTML = '';
+            }, 5000);
+        }
+
+        function onError(error) {
+            console.error('Error:', error);
+            showMessage('An error occurred: ' + error.toString(), 'error');
+            
+            // Hide any loading indicators
+            document.querySelectorAll('.loading').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.btn').forEach(btn => btn.disabled = false);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            renderRules();
+            analyzeSheet(); // Auto-analyze on load
+        });
+    </script>
+</body>
+</html>
